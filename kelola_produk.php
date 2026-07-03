@@ -102,20 +102,20 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
     <?php endif; ?>
 <?php endif; ?>
 
-<div style="padding-top: 20px; padding-bottom: 40px; background-color: #f4f7f6; min-height: 100vh; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin-top: 0px;">
-    <div style="width: 95%; max-width: 1100px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+<div class="custom-container">
+    <div class="card-panel">
         
-        <h2 style="font-weight: bold; color: #1E104E; margin-bottom: 5px; text-align: center;">Kelola Stok & Data Produk</h2>
+        <h2 style="font-weight: bold; color: var(--primary-color); margin-bottom: 25px; text-align: center; display: block;">Kelola Stok & Data Produk</h2>
 
-        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #e9ecef; margin-bottom: 30px;">
-            <h4 style="margin-top: 0; margin-bottom: 15px; color: #1E104E;">➕ Tambah Produk Baru</h4>
+        <div style="background: #f8fafc; padding: 25px; border-radius: var(--border-radius-md); border: 1.5px solid var(--border-color); margin-bottom: 30px;">
+            <h4 style="margin-top: 0; margin-bottom: 20px; color: var(--primary-color); font-weight: 700;">➕ Tambah Produk Baru</h4>
             <form id="formTambahProduk" action="kelola_produk.php" method="POST" style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
                 <div style="flex: 2; min-width: 200px;">
-                    <label style="display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px;">Nama Barang:</label>
-                    <input type="text" name="nama_barang" id="tambah_nama" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; height: 36px;">
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Nama Barang:</label>
+                    <input type="text" name="nama_barang" id="tambah_nama" required class="form-input-custom" style="height: 40px;">
                 </div>
                 <div style="flex: 1.5; min-width: 150px;">
-                    <label style="display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px;">Kategori:</label>
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Kategori:</label>
                     <select name="kategori" id="tambah_kategori" class="select2-aktif" required>
                         <option value="">-- Pilih Kategori --</option>
                         <option value="Makanan">Makanan</option>
@@ -125,54 +125,56 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                     </select>
                 </div>
                 <div style="flex: 1.2; min-width: 120px;">
-                    <label style="display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px;">Harga (Rp):</label>
-                    <input type="number" name="harga" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; height: 36px;">
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Harga (Rp):</label>
+                    <input type="number" name="harga" required class="form-input-custom" style="height: 40px;">
                 </div>
                 <div style="flex: 1; min-width: 80px;">
-                    <label style="display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px;">Stok:</label>
-                    <input type="number" name="stok" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; height: 36px;">
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Stok:</label>
+                    <input type="number" name="stok" required class="form-input-custom" style="height: 40px;">
                 </div>
-                <button type="submit" name="tambah_produk" onclick="konfirmasiTambah(event)" style="padding: 9px 20px; background: #28a745; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; height: 36px;">
+                <button type="submit" name="tambah_produk" onclick="konfirmasiTambah(event)" class="btn-modern btn-success-custom" style="height: 40px; padding: 0 25px;">
                     Simpan Produk
                 </button>
             </form>
         </div>
 
-        <div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start;">
-            <button type="button" onclick="filterKategoriStok('Semua')" class="btn-filter-stok" id="stok-Semua" style="padding: 10px 20px; border-radius: 25px; font-weight: bold; font-size: 13px; border: none; cursor: pointer; transition: 0.2s; background: #1E104E; color: white;">Semua</button>
-            <button type="button" onclick="filterKategoriStok('Makanan')" class="btn-filter-stok" id="stok-Makanan" style="padding: 10px 20px; border-radius: 25px; font-weight: bold; font-size: 13px; border: none; cursor: pointer; transition: 0.2s; background: #e9ecef; color: #333;">Makanan</button>
-            <button type="button" onclick="filterKategoriStok('Minuman')" class="btn-filter-stok" id="stok-Minuman" style="padding: 10px 20px; border-radius: 25px; font-weight: bold; font-size: 13px; border: none; cursor: pointer; transition: 0.2s; background: #e9ecef; color: #333;">Minuman</button>
-            <button type="button" onclick="filterKategoriStok('Kebutuhan Pokok')" class="btn-filter-stok" id="stok-Kebutuhan Pokok" style="padding: 10px 20px; border-radius: 25px; font-weight: bold; font-size: 13px; border: none; cursor: pointer; transition: 0.2s; background: #e9ecef; color: #333;">Kebutuhan Pokok</button>
-            <button type="button" onclick="filterKategoriStok('Kosmetik')" class="btn-filter-stok" id="stok-Kosmetik" style="padding: 10px 20px; border-radius: 25px; font-weight: bold; font-size: 13px; border: none; cursor: pointer; transition: 0.2s; background: #e9ecef; color: #333;">Kosmetik</button>
+        <div class="category-filters">
+            <button type="button" onclick="filterKategoriStok('Semua')" class="btn-filter-stok btn-filter active-all" id="stok-Semua">Semua</button>
+            <button type="button" onclick="filterKategoriStok('Makanan')" class="btn-filter-stok btn-filter" id="stok-Makanan">Makanan</button>
+            <button type="button" onclick="filterKategoriStok('Minuman')" class="btn-filter-stok btn-filter" id="stok-Minuman">Minuman</button>
+            <button type="button" onclick="filterKategoriStok('Kebutuhan Pokok')" class="btn-filter-stok btn-filter" id="stok-Kebutuhan Pokok">Kebutuhan Pokok</button>
+            <button type="button" onclick="filterKategoriStok('Kosmetik')" class="btn-filter-stok btn-filter" id="stok-Kosmetik">Kosmetik</button>
         </div>
 
-        <div style="margin-bottom: 25px; display: flex; justify-content: flex-start;">
-            <input type="text" id="inputCari" onkeyup="fungsiCari()" placeholder="🔍 Cari nama produk di tabel..." style="width: 100%; max-width: 400px; padding: 11px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);">
+        <div style="margin-bottom: 25px; display: flex; gap: 15px; flex-wrap: wrap; justify-content: space-between; align-items: center;">
+            <div class="search-wrapper">
+                <input type="text" id="inputCari" onkeyup="fungsiCari()" placeholder="Cari nama produk di tabel..." class="search-input">
+            </div>
+            
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="ekspor.php" class="btn-modern btn-success-custom" style="padding: 10px 18px;">
+                    <i class="fas fa-file-excel"></i> Ekspor ke Excel
+                </a>
+                <a href="import.php" class="btn-modern btn-primary-custom" style="padding: 10px 18px;">
+                    <i class="fas fa-file-import"></i> Import dari Excel
+                </a>
+                <a href="ekspor_word.php" class="btn-modern btn-info-custom" style="padding: 10px 18px;">
+                    <i class="fas fa-file-word"></i> Ekspor ke Word
+                </a>
+            </div>
         </div>
 
-        <div style="margin-bottom: 20px; display: flex; gap: 10px;">
-            <a href="ekspor.php" style="padding: 10px 20px; background: #28a745; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                📥 Ekspor ke Excel
-            </a>
-            <a href="import.php" style="padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                📤 Import dari Excel
-            </a>
-            <a href="ekspor_word.php" style="padding: 10px 20px; background: #17a2b8; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-                📝 Ekspor ke Word
-            </a>
-        </div>
-
-        <div style="overflow-x: auto;">
-            <table id="tabelProduk" style="width: 100%; border-collapse: collapse; font-size: 14px;">
+        <div class="table-responsive-custom">
+            <table id="tabelProduk">
                 <thead>
-                    <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; text-align: left;">
-                        <th style="padding: 12px; width: 50px; text-align: center;">ID</th>
-                        <th style="padding: 12px; width: 70px; text-align: center;">Gambar</th>
-                        <th style="padding: 12px;">Nama Barang</th>
-                        <th style="padding: 12px; width: 220px;">Kategori</th>
-                        <th style="padding: 12px; width: 140px;">Harga (Rp)</th>
-                        <th style="padding: 12px; width: 100px;">Stok</th>
-                        <th style="padding: 12px; width: 160px; text-align: center;">Aksi</th>
+                    <tr>
+                        <th style="width: 60px; text-align: center;">ID</th>
+                        <th style="width: 80px; text-align: center;">Gambar</th>
+                        <th>Nama Barang</th>
+                        <th style="width: 220px;">Kategori</th>
+                        <th style="width: 150px;">Harga (Rp)</th>
+                        <th style="width: 110px;">Stok</th>
+                        <th style="width: 200px; text-align: center;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -184,23 +186,23 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                         if (!file_exists($file_gambar)) { $file_gambar = "img/" . $row['nama_barang'] . ".png"; }
                         if (!file_exists($file_gambar)) { $file_gambar = "img/no-image.png"; }
                     ?>
-                    <tr class="baris-stok" data-kategori="<?= $row['kategori']; ?>" style="border-bottom: 1px solid #e9ecef; background: white;">
+                    <tr class="baris-stok" data-kategori="<?= $row['kategori']; ?>">
                         <form action="kelola_produk.php" method="POST">
                             <input type="hidden" name="id" value="<?= $row['id']; ?>">
                             
-                            <td style="padding: 12px; text-align: center; color: #666;">
+                            <td style="text-align: center; color: var(--text-muted); font-weight: 600;">
                                 <?= $row['id']; ?>
                             </td>
 
-                            <td style="padding: 6px; text-align: center;">
-                                <img src="<?= $file_gambar; ?>" style="width: 45px; height: 45px; object-fit: contain; border-radius: 4px; border: 1px solid #eee;">
+                            <td style="text-align: center;">
+                                <img src="<?= $file_gambar; ?>" class="product-thumbnail">
                             </td>
                             
-                            <td style="padding: 8px 12px;">
-                                <input type="text" name="nama_barang" value="<?= $row['nama_barang']; ?>" required style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                            <td>
+                                <input type="text" name="nama_barang" value="<?= $row['nama_barang']; ?>" required class="form-input-custom">
                             </td>
                             
-                            <td style="padding: 8px 12px;">
+                            <td>
                                 <select name="kategori" class="select2-aktif" required>
                                     <option value="Makanan" <?= ($row['kategori'] == 'Makanan') ? 'selected' : ''; ?>>Makanan</option>
                                     <option value="Minuman" <?= ($row['kategori'] == 'Minuman') ? 'selected' : ''; ?>>Minuman</option>
@@ -209,22 +211,22 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                                 </select>
                             </td>
                             
-                            <td style="padding: 8px 12px;">
-                                <input type="number" name="harga" value="<?= $row['harga']; ?>" required style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;">
+                            <td>
+                                <input type="number" name="harga" value="<?= $row['harga']; ?>" required class="form-input-custom">
                             </td>
                             
-                            <td style="padding: 8px 12px;">
-                                <input type="number" name="stok" value="<?= $row['stok']; ?>" required style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; text-align: center;">
+                            <td>
+                                <input type="number" name="stok" value="<?= $row['stok']; ?>" required class="form-input-custom" style="text-align: center;">
                             </td>
                             
-                            <td style="padding: 12px; text-align: center;">
-                                <button type="submit" name="edit_produk" class="btn btn-warning" style="padding: 6px 12px; font-size: 13px; background: #ffc107; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: #212529;" 
+                            <td style="text-align: center; white-space: nowrap;">
+                                <button type="submit" name="edit_produk" class="btn-modern btn-warning-custom" style="padding: 7px 14px; font-size: 13px; border-radius: var(--border-radius-sm);" 
                                         onclick="konfirmasiUpdate(event, this)">
-                                    Update
+                                    <i class="fas fa-edit"></i> Update
                                 </button>
-                                <a href="kelola_produk.php?hapus=<?= $row['id']; ?>" class="btn btn-danger" style="padding: 6px 12px; font-size: 13px; background: #dc3545; color: white; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block; margin-left: 5px;" 
+                                <a href="kelola_produk.php?hapus=<?= $row['id']; ?>" class="btn-modern btn-danger-custom" style="padding: 7px 14px; font-size: 13px; border-radius: var(--border-radius-sm); margin-left: 5px;" 
                                    onclick="konfirmasiHapus(event, this)">
-                                    Hapus
+                                    <i class="fas fa-trash"></i> Hapus
                                 </a>
                             </td>
                         </form>
@@ -250,16 +252,15 @@ function filterKategoriStok(kategori) {
     
     const semuaTombol = document.querySelectorAll('.btn-filter-stok');
     semuaTombol.forEach(tombol => {
-        tombol.style.background = "#e9ecef";
-        tombol.style.color = "#333";
+        tombol.className = "btn-filter-stok btn-filter";
     });
     
     const tombolAktif = document.getElementById('stok-' + kategori);
-    if(kategori === 'Semua') { tombolAktif.style.background = "#1E104E"; tombolAktif.style.color = "white"; }
-    else if(kategori === 'Makanan') { tombolAktif.style.background = "#28a745"; tombolAktif.style.color = "white"; }
-    else if(kategori === 'Minuman') { tombolAktif.style.background = "#007bff"; tombolAktif.style.color = "white"; }
-    else if(kategori === 'Kebutuhan Pokok') { tombolAktif.style.background = "#ffc107"; tombolAktif.style.color = "#212529"; }
-    else if(kategori === 'Kosmetik') { tombolAktif.style.background = "#e83e8c"; tombolAktif.style.color = "white"; }
+    if(kategori === 'Semua') { tombolAktif.classList.add('active-all'); }
+    else if(kategori === 'Makanan') { tombolAktif.classList.add('active-makanan'); }
+    else if(kategori === 'Minuman') { tombolAktif.classList.add('active-minuman'); }
+    else if(kategori === 'Kebutuhan Pokok') { tombolAktif.classList.add('active-pokok'); }
+    else if(kategori === 'Kosmetik') { tombolAktif.classList.add('active-kosmetik'); }
 
     jalankanFilterStokGabungan();
 }

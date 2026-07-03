@@ -105,7 +105,11 @@ if ($metode == 'Tunai') {
 <body>
 
 <div class="payment-box">
-    <img src="img/logo_toko.jpeg" style="width: 70px; height: 70px; object-fit: contain; margin-bottom: 10px;">
+    <?php if (file_exists('img/logo_toko.png')) : ?>
+        <img src="img/logo_toko.png" style="width: 70px; height: 70px; object-fit: contain; margin-bottom: 10px; border-radius: 12px; background: white; padding: 2px; border: 1.5px solid #1E104E;">
+    <?php else : ?>
+        <img src="img/logo_toko.jpeg" style="width: 70px; height: 70px; object-fit: contain; margin-bottom: 10px;">
+    <?php endif; ?>
     <h2 style="margin: 0; color: #1E104E;">Payment Gateway</h2>
     <p style="color: #666; margin: 5px 0 20px 0;">Sistem Pembayaran Elektronik Minimarket Anisa</p>
     

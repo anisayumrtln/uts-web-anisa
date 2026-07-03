@@ -9,10 +9,13 @@ $active_kelola = in_array($current_page, ['kelola_produk.php', 'tambah.php', 'ed
 <style>
 /* Navbar Container */
 .modern-navbar {
-    background: linear-gradient(135deg, #1E104E 0%, #2A1A68 100%);
+    background: rgba(30, 16, 78, 0.95);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     padding: 15px 30px;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(30, 16, 78, 0.18);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(30, 16, 78, 0.25);
     display: flex;
     align-items: center;
     justify-content: space-between;

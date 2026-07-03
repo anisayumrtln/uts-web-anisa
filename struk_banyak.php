@@ -59,7 +59,11 @@ $total_akhir = 0;
 <body>
 
     <div class="header">
-        <img src="img/logo_toko.jpeg" style="width: 80px; height: 80px; object-fit: contain; margin-bottom: 10px;">
+        <?php if (file_exists('img/logo_toko.png')) : ?>
+            <img src="img/logo_toko.png" style="width: 80px; height: 80px; object-fit: contain; margin-bottom: 10px; border-radius: 8px;">
+        <?php else : ?>
+            <img src="img/logo_toko.jpeg" style="width: 80px; height: 80px; object-fit: contain; margin-bottom: 10px;">
+        <?php endif; ?>
         <h3 style="margin: 5px 0; font-weight: bold;">MINIMARKET ANISA</h3>
         <p style="margin: 0;">Jl. Jambangan-Suroboyo</p>
         <p style="margin: 0;"><?= date('d/m/Y H:i:s'); ?></p>
