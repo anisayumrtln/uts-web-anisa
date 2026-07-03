@@ -128,20 +128,21 @@ if (isset($_POST['login'])) {
         }
 
         .login-header img {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
+            width: 90px;
+            height: 90px;
+            border-radius: 22px;
             object-fit: cover;
-            border: 3px solid var(--primary-color);
-            padding: 2px;
-            background: white;
-            box-shadow: 0 8px 16px rgba(30, 16, 78, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            padding: 4px;
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            box-shadow: 0 10px 25px rgba(30, 16, 78, 0.15), 0 0 15px rgba(0, 210, 255, 0.25);
             margin-bottom: 15px;
-            transition: transform 0.6s ease;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
         .login-header img:hover {
-            transform: scale(1.05) rotate(360deg);
+            transform: translateY(-6px) scale(1.06);
+            box-shadow: 0 15px 30px rgba(30, 16, 78, 0.25), 0 0 25px rgba(0, 210, 255, 0.5);
         }
 
         .login-header h2 {
@@ -339,7 +340,9 @@ if (isset($_POST['login'])) {
     <div class="login-container">
         <div class="login-card">
             <div class="login-header">
-                <?php if (file_exists('img/logo_toko.jpeg')) : ?>
+                <?php if (file_exists('img/logo_toko.png')) : ?>
+                    <img src="img/logo_toko.png" alt="Logo Toko">
+                <?php elseif (file_exists('img/logo_toko.jpeg')) : ?>
                     <img src="img/logo_toko.jpeg" alt="Logo Toko">
                 <?php endif; ?>
                 <h2>LOGIN KASIR</h2>
