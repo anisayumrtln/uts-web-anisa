@@ -17,6 +17,7 @@ include 'layouts/navbar.php';
 $dari = $_GET['dari'] ?? date('Y-m-d');
 $sampai = $_GET['sampai'] ?? date('Y-m-d');
 
+// Validasi sederhana format tanggal supaya tidak dipakai untuk hal aneh-aneh
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dari))   { $dari = date('Y-m-d'); }
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sampai)) { $sampai = date('Y-m-d'); }
 
@@ -25,14 +26,14 @@ $sampai_dt = $sampai . ' 23:59:59';
 
 // ================= RINGKASAN OMZET =================
 $stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(total_harga),0) AS omzet, COUNT(DISTINCT kode_transaksi) AS jumlah_transaksi
-    FROM transaksi WHERE tgl_transaksi BETWEEN ? AND ?");
+    FROM transaksi WHERE tgl_transaksi BETWEEN ? AND ? AND status != 'DIBATALKAN'");
 mysqli_stmt_bind_param($stmt, "ss", $dari_dt, $sampai_dt);
 mysqli_stmt_execute($stmt);
 $ringkasan = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
 // ================= PRODUK TERLARIS =================
 $stmtTop = mysqli_prepare($conn, "SELECT nama_barang, SUM(jumlah) AS total_terjual, SUM(total_harga) AS total_omzet
-    FROM transaksi WHERE tgl_transaksi BETWEEN ? AND ?
+    FROM transaksi WHERE tgl_transaksi BETWEEN ? AND ? AND status != 'DIBATALKAN'
     GROUP BY nama_barang ORDER BY total_terjual DESC LIMIT 5");
 mysqli_stmt_bind_param($stmtTop, "ss", $dari_dt, $sampai_dt);
 mysqli_stmt_execute($stmtTop);
@@ -40,7 +41,8 @@ $produkTerlaris = mysqli_stmt_get_result($stmtTop);
 
 // ================= DAFTAR TRANSAKSI (dikelompokkan per kode_transaksi) =================
 $stmtList = mysqli_prepare($conn, "SELECT kode_transaksi, MIN(tgl_transaksi) AS tanggal, MAX(metode_bayar) AS metode_bayar,
-        SUM(total_harga) AS total, GROUP_CONCAT(CONCAT(nama_barang, ' x', jumlah) SEPARATOR ', ') AS daftar_barang
+        SUM(total_harga) AS total, GROUP_CONCAT(CONCAT(nama_barang, ' x', jumlah) SEPARATOR ', ') AS daftar_barang,
+        MAX(id_user) AS id_user, MAX(status) AS status
     FROM transaksi
     WHERE tgl_transaksi BETWEEN ? AND ?
     GROUP BY kode_transaksi
@@ -48,6 +50,9 @@ $stmtList = mysqli_prepare($conn, "SELECT kode_transaksi, MIN(tgl_transaksi) AS 
 mysqli_stmt_bind_param($stmtList, "ss", $dari_dt, $sampai_dt);
 mysqli_stmt_execute($stmtList);
 $daftarTransaksi = mysqli_stmt_get_result($stmtList);
+
+$id_user_login = (int)($_SESSION['id_user'] ?? 0);
+$hari_ini = date('Y-m-d');
 ?>
 
 <div class="custom-container">
@@ -115,19 +120,44 @@ $daftarTransaksi = mysqli_stmt_get_result($stmtList);
                         <th>Barang</th>
                         <th>Metode</th>
                         <th style="text-align:right;">Total</th>
+                        <th style="text-align:center;">Status</th>
+                        <th style="text-align:center;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (mysqli_num_rows($daftarTransaksi) === 0): ?>
-                        <tr><td colspan="5" style="text-align:center; color:#999;">Belum ada transaksi di periode ini</td></tr>
+                        <tr><td colspan="7" style="text-align:center; color:#999;">Belum ada transaksi di periode ini</td></tr>
                     <?php endif; ?>
-                    <?php while ($t = mysqli_fetch_assoc($daftarTransaksi)): ?>
-                        <tr>
+                    <?php while ($t = mysqli_fetch_assoc($daftarTransaksi)): 
+                        $sudah_dibatalkan = ($t['status'] === 'DIBATALKAN');
+                        $transaksi_milik_sendiri = ((int)$t['id_user'] === $id_user_login);
+                        $transaksi_hari_ini = (date('Y-m-d', strtotime($t['tanggal'])) === $hari_ini);
+                        $boleh_batalkan = (!$sudah_dibatalkan && $transaksi_milik_sendiri && $transaksi_hari_ini);
+                    ?>
+                        <tr style="<?= $sudah_dibatalkan ? 'opacity:0.5;' : ''; ?>">
                             <td><?= date('d/m/Y H:i', strtotime($t['tanggal'])); ?></td>
                             <td><?= htmlspecialchars($t['kode_transaksi']); ?></td>
-                            <td style="font-size:13px;"><?= htmlspecialchars($t['daftar_barang']); ?></td>
+                            <td style="font-size:13px; <?= $sudah_dibatalkan ? 'text-decoration:line-through;' : ''; ?>"><?= htmlspecialchars($t['daftar_barang']); ?></td>
                             <td><?= htmlspecialchars($t['metode_bayar']); ?></td>
                             <td style="text-align:right; font-weight:bold;">Rp <?= number_format($t['total'], 0, ',', '.'); ?></td>
+                            <td style="text-align:center;">
+                                <?php if ($sudah_dibatalkan): ?>
+                                    <span style="color:#dc3545; font-weight:700; font-size:12px;">DIBATALKAN</span>
+                                <?php else: ?>
+                                    <span style="color:#10b981; font-weight:700; font-size:12px;">SUKSES</span>
+                                <?php endif; ?>
+                            </td>
+                            <td style="text-align:center;">
+                                <?php if ($boleh_batalkan): ?>
+                                    <a href="batal_transaksi.php?kode=<?= urlencode($t['kode_transaksi']); ?>" 
+                                       class="btn-modern btn-danger-custom" style="padding:6px 12px; font-size:12px;"
+                                       onclick="return confirm('Batalkan transaksi ' + '<?= htmlspecialchars($t['kode_transaksi']); ?>' + '? Stok akan dikembalikan.');">
+                                        Batalkan
+                                    </a>
+                                <?php else: ?>
+                                    <span style="color:#ccc; font-size:12px;">-</span>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endwhile; ?>
                 </tbody>

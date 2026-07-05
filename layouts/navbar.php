@@ -6,12 +6,11 @@ $active_kelola = in_array($current_page, ['kelola_produk.php', 'tambah.php', 'ed
 $active_laporan = ($current_page == 'laporan.php') ? 'active' : '';
 ?>
 
+<!-- Navbar CSS Styling (Self-Contained) -->
 <style>
 /* Navbar Container */
 .modern-navbar {
-    background: rgba(30, 16, 78, 0.95);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: #1E104E;
     border: 1px solid rgba(255, 255, 255, 0.08);
     padding: 15px 30px;
     border-radius: 16px;
@@ -176,7 +175,7 @@ $active_laporan = ($current_page == 'laporan.php') ? 'active' : '';
     .modern-navbar {
         padding: 15px 20px;
         border-radius: 0;
-        margin: -30px -30px 30px -30px;
+        margin: -30px -30px 30px -30px; /* Offset the body margins for mobile header to go full-width */
     }
 
     .modern-navbar .menu-toggle {

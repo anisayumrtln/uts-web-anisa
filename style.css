@@ -249,7 +249,6 @@ tbody tr {
 
 tbody tr:hover {
     background-color: #f8fafc;
-    transform: scale(1.001);
 }
 
 /* Modern Pill Badges / Filters */
