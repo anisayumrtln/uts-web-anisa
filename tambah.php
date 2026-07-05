@@ -8,15 +8,18 @@ if (!isset($_SESSION['username'])) {
 }
 
 if (isset($_POST['simpan'])) {
-    $nama  = $_POST['nama_barang'];
+    $nama     = $_POST['nama_barang'];
     $kategori = $_POST['kategori'];
-    $harga = $_POST['harga'];
-    $stok  = $_POST['stok'];
+    $harga    = (int)$_POST['harga'];
+    $stok     = (int)$_POST['stok'];
 
-    $query = mysqli_query($conn, "INSERT INTO produk VALUES('', '$nama', '$kategori', '$harga', '$stok')");
+    $stmt = mysqli_prepare($conn, "INSERT INTO produk (nama_barang, kategori, harga, stok) VALUES (?, ?, ?, ?)");
+    mysqli_stmt_bind_param($stmt, "ssii", $nama, $kategori, $harga, $stok);
+    $query = mysqli_stmt_execute($stmt);
     
-    if($query){
+    if ($query) {
         header("location:dashboard.php");
+        exit;
     } else {
         echo "Gagal menyimpan data: " . mysqli_error($conn);
     }
@@ -26,10 +29,6 @@ if (isset($_POST['simpan'])) {
 <html>
 <head>
     <title>Tambah Produk</title>
-    </head>
-<body>
-    </body>
-</html>
     <style>
         body {
             background-color: #f4f4f4;

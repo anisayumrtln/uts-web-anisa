@@ -12,6 +12,15 @@ include 'koneksi.php';
 
 include 'layouts/header.php'; 
 include 'layouts/navbar.php'; 
+
+// Ambang batas stok menipis
+$batas_stok_menipis = 20;
+
+$stmtMenipis = mysqli_prepare($conn, "SELECT * FROM produk WHERE stok < ? ORDER BY stok ASC");
+mysqli_stmt_bind_param($stmtMenipis, "i", $batas_stok_menipis);
+mysqli_stmt_execute($stmtMenipis);
+$produkMenipis = mysqli_stmt_get_result($stmtMenipis);
+$jumlah_produk_menipis = mysqli_num_rows($produkMenipis);
 ?>
 
 <style>
@@ -31,6 +40,40 @@ include 'layouts/navbar.php';
             <p style="font-size: 18px; color: var(--text-muted); margin-bottom: 25px;">Halo <strong><?= $_SESSION['username'] ?? 'Anisa'; ?></strong>, Anda login sebagai Kasir hari ini.</p>
             <span id="jam_besar" class="time-badge"></span>
         </div>
+
+        <?php if ($jumlah_produk_menipis > 0): ?>
+        <div class="card-panel" style="border: 1.5px solid rgba(239, 68, 68, 0.3); background: #fff5f5; margin-bottom: 30px;">
+            <h4 style="color: #b91c1c; font-weight: 700; margin-bottom: 15px; display:flex; align-items:center; gap:8px;">
+                ⚠️ Stok Menipis (<?= $jumlah_produk_menipis; ?> produk di bawah <?= $batas_stok_menipis; ?> unit)
+            </h4>
+            <div class="table-responsive-custom">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Barang</th>
+                            <th>Kategori</th>
+                            <th style="text-align:center;">Sisa Stok</th>
+                            <th style="text-align:center;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php while ($p = mysqli_fetch_assoc($produkMenipis)): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($p['nama_barang']); ?></td>
+                                <td><?= htmlspecialchars($p['kategori']); ?></td>
+                                <td style="text-align:center; font-weight:bold; color: <?= $p['stok'] <= 5 ? '#dc3545' : '#d97706'; ?>;">
+                                    <?= (int)$p['stok']; ?>
+                                </td>
+                                <td style="text-align:center;">
+                                    <a href="edit.php?id=<?= $p['id']; ?>" class="btn-modern btn-warning-custom" style="padding:6px 14px; font-size:12px;">Restok</a>
+                                </td>
+                            </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <div class="dashboard-grid">
             <div class="stat-card-custom bg-grad-primary">
