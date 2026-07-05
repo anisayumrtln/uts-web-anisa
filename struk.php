@@ -1,26 +1,39 @@
 <?php
 session_start();
-date_default_timezone_set('Asia/Jakarta');
-include 'koneksi.php';
-
-$id = $_GET['id'] ?? 0;
-$qty = (int)($_GET['qty'] ?? 1);
-$metode = $_GET['metode'] ?? 'Tunai';
-$uang_bayar = (int)($_GET['uang_bayar'] ?? 0);
-$query = mysqli_query($conn, "SELECT * FROM produk WHERE id = $id");
-$data = mysqli_fetch_assoc($query);
-
-if (!$data) {
-    echo "Produk tidak ditemukan!";
+if (!isset($_SESSION['login'])) {
+    header("Location: login.php");
     exit;
 }
 
-$total = $data['harga'] * $qty;
+date_default_timezone_set('Asia/Jakarta');
+include 'koneksi.php';
 
-if ($metode === 'QRIS') {
-    $uang_bayar = $total;
+$kode = $_GET['kode'] ?? '';
+
+$stmt = mysqli_prepare($conn, "SELECT * FROM transaksi WHERE kode_transaksi = ? ORDER BY id_transaksi ASC");
+mysqli_stmt_bind_param($stmt, "s", $kode);
+mysqli_stmt_execute($stmt);
+$items = mysqli_stmt_get_result($stmt);
+
+if (mysqli_num_rows($items) === 0) {
+    echo "Transaksi tidak ditemukan!";
+    exit;
 }
-$kembalian = $uang_bayar - $total;
+
+$daftar_item = [];
+$total = 0;
+$baris_pertama = null;
+
+while ($row = mysqli_fetch_assoc($items)) {
+    if ($baris_pertama === null) $baris_pertama = $row;
+    $total += (int)$row['total_harga'];
+    $daftar_item[] = $row;
+}
+
+$metode     = $baris_pertama['metode_bayar'] ?? 'Tunai';
+$uang_bayar = (int)($baris_pertama['uang_bayar'] ?? 0);
+$kembalian  = $uang_bayar - $total;
+$tanggal    = $baris_pertama['tgl_transaksi'];
 ?>
 
 <!DOCTYPE html>
@@ -49,22 +62,24 @@ $kembalian = $uang_bayar - $total;
         <?php endif; ?>
         <h3 style="margin: 5px 0; font-weight: bold;">MINIMARKET ANISA</h3>
         <p style="margin: 0;">Jl. Jambangan-Suroboyo</p>
-        <p style="margin: 0;"><?= date('d/m/Y H:i:s'); ?></p>
-        <p style="margin: 0;">Kasir: <?= $_SESSION['username'] ?? 'Anisa'; ?></p>
+        <p style="margin: 0;"><?= date('d/m/Y H:i:s', strtotime($tanggal)); ?></p>
+        <p style="margin: 0;">Kasir: <?= htmlspecialchars($_SESSION['username'] ?? 'Anisa'); ?></p>
+        <p style="margin: 0; font-size: 11px; color: #555;">No. Struk: <?= htmlspecialchars($kode); ?></p>
     </div>
 
     <div class="line"></div>
 
-    <div style="display: flex; justify-content: space-between; font-size: 13px; margin-top: 5px;">
-        <span style="font-weight: bold;"><?= $data['nama_barang']; ?></span>
-        <span>Rp <?= number_format($total, 0, ',', '.'); ?></span>
-    </div>
-
-    <?php if ($qty > 1): ?>
-        <div style="font-size: 12px; color: #555; padding-left: 5px; margin-bottom: 5px; text-align: left;">
-            x<?= $qty; ?> @ Rp <?= number_format($data['harga'], 0, ',', '.'); ?>
+    <?php foreach ($daftar_item as $item): ?>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-top: 5px;">
+            <span style="font-weight: bold;"><?= htmlspecialchars($item['nama_barang']); ?></span>
+            <span>Rp <?= number_format($item['total_harga'], 0, ',', '.'); ?></span>
         </div>
-    <?php endif; ?>
+        <?php if ($item['jumlah'] > 1): ?>
+            <div style="font-size: 12px; color: #555; padding-left: 5px; margin-bottom: 5px; text-align: left;">
+                x<?= $item['jumlah']; ?> @ Rp <?= number_format($item['harga_satuan'], 0, ',', '.'); ?>
+            </div>
+        <?php endif; ?>
+    <?php endforeach; ?>
 
     <div class="line"></div>
 
@@ -72,13 +87,13 @@ $kembalian = $uang_bayar - $total;
         <span>TOTAL</span>
         <span>Rp <?= number_format($total, 0, ',', '.'); ?></span>
     </div>
-    
+
     <div class="item-row">
         <span>METODE BAYAR</span>
-        <span style="font-weight: bold; text-transform: uppercase;"><?= $metode; ?></span>
+        <span style="font-weight: bold; text-transform: uppercase;"><?= htmlspecialchars($metode); ?></span>
     </div>
 
-    <?php if ($metode === 'Tunai' || $metode === 'Tentunya') : ?>
+    <?php if ($metode === 'Tunai') : ?>
         <div class="item-row">
             <span>TUNAI (CASH)</span>
             <span>Rp <?= number_format($uang_bayar, 0, ',', '.'); ?></span>

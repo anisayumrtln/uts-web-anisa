@@ -7,11 +7,17 @@ if (isset($_POST['login'])) {
     $username = $_POST['username'];
     $password = $_POST['password'];
 
-    $cek = mysqli_query($conn, "SELECT * FROM users WHERE username='$username' AND password='$password'");
+    $stmt = mysqli_prepare($conn, "SELECT * FROM users WHERE username = ? AND password = ?");
+    mysqli_stmt_bind_param($stmt, "ss", $username, $password);
+    mysqli_stmt_execute($stmt);
+    $cek = mysqli_stmt_get_result($stmt);
 
     if(mysqli_num_rows($cek) > 0){
+        $row = mysqli_fetch_assoc($cek);
+
         $_SESSION['login'] = true;
         $_SESSION['username'] = $username; 
+        $_SESSION['id_user'] = $row['id'];
         
         header("location:dashboard.php");
         exit;

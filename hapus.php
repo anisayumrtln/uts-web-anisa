@@ -7,9 +7,11 @@ if (!isset($_SESSION['login'])) {
 
 include 'koneksi.php';
 
-$id = $_GET['id'];
+$id = (int)($_GET['id'] ?? 0);
 
-$query = mysqli_query($conn, "DELETE FROM produk WHERE id = '$id'");
+$stmt = mysqli_prepare($conn, "DELETE FROM produk WHERE id = ?");
+mysqli_stmt_bind_param($stmt, "i", $id);
+$query = mysqli_stmt_execute($stmt);
 
 if ($query) {
     echo "<script>alert('Data berhasil dihapus!'); window.location='dashboard.php';</script>";

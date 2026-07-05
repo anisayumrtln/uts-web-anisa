@@ -3,9 +3,9 @@ $current_page = basename($_SERVER['PHP_SELF']);
 $active_home = ($current_page == 'dashboard.php') ? 'active' : '';
 $active_transaksi = in_array($current_page, ['transaksi.php', 'proses_pembayaran.php', 'struk.php', 'struk_banyak.php']) ? 'active' : '';
 $active_kelola = in_array($current_page, ['kelola_produk.php', 'tambah.php', 'edit.php', 'import.php']) ? 'active' : '';
+$active_laporan = ($current_page == 'laporan.php') ? 'active' : '';
 ?>
 
-<!-- Navbar CSS Styling (Self-Contained) -->
 <style>
 /* Navbar Container */
 .modern-navbar {
@@ -176,7 +176,7 @@ $active_kelola = in_array($current_page, ['kelola_produk.php', 'tambah.php', 'ed
     .modern-navbar {
         padding: 15px 20px;
         border-radius: 0;
-        margin: -30px -30px 30px -30px; /* Offset the body margins for mobile header to go full-width */
+        margin: -30px -30px 30px -30px;
     }
 
     .modern-navbar .menu-toggle {
@@ -260,6 +260,9 @@ $active_kelola = in_array($current_page, ['kelola_produk.php', 'tambah.php', 'ed
         </li>
         <li class="nav-item">
             <a href="kelola_produk.php" class="nav-link <?= $active_kelola; ?>">Kelola Stok</a>
+        </li>
+        <li class="nav-item">
+            <a href="laporan.php" class="nav-link <?= $active_laporan; ?>">Laporan</a>
         </li>
         <li class="nav-item">
             <a href="logout.php" class="nav-link logout-btn">Logout</a>
