@@ -7,20 +7,29 @@ if (!isset($_SESSION['login'])) {
 
 include 'koneksi.php';
 
-$id = $_GET['id'];
+$id = (int)($_GET['id'] ?? 0);
 
-$data  = mysqli_query($conn, "SELECT * FROM produk WHERE id = '$id'");
-$row   = mysqli_fetch_array($data);
+$stmt = mysqli_prepare($conn, "SELECT * FROM produk WHERE id = ?");
+mysqli_stmt_bind_param($stmt, "i", $id);
+mysqli_stmt_execute($stmt);
+$row = mysqli_fetch_array(mysqli_stmt_get_result($stmt));
+
+if (!$row) {
+    die("Produk tidak ditemukan!");
+}
 
 if (isset($_POST['update'])) {
     $nama  = $_POST['nama_barang'];
-    $harga = $_POST['harga'];
-    $stok  = $_POST['stok'];
+    $harga = (int)$_POST['harga'];
+    $stok  = (int)$_POST['stok'];
 
-    $query = mysqli_query($conn, "UPDATE produk SET nama_barang='$nama', harga='$harga', stok='$stok' WHERE id='$id'");
+    $stmtUpdate = mysqli_prepare($conn, "UPDATE produk SET nama_barang = ?, harga = ?, stok = ? WHERE id = ?");
+    mysqli_stmt_bind_param($stmtUpdate, "siii", $nama, $harga, $stok, $id);
+    $query = mysqli_stmt_execute($stmtUpdate);
 
     if ($query) {
         echo "<script>alert('Data berhasil diupdate!'); window.location='dashboard.php';</script>";
+        exit;
     } else {
         echo "Gagal update: " . mysqli_error($conn);
     }
@@ -34,7 +43,6 @@ if (isset($_POST['update'])) {
     <title>Edit Barang - UTS Anisa</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        /* Tambahan khusus untuk form edit agar rapi di tengah */
         .container {
             background-color: white;
             padding: 30px;
@@ -66,13 +74,13 @@ if (isset($_POST['update'])) {
         <h2 style="text-align: center; color: #1E104E;">Edit Data Barang</h2>
         <form method="POST">
             <label>Nama Barang:</label>
-            <input type="text" name="nama_barang" value="<?= $row['nama_barang']; ?>" required>
+            <input type="text" name="nama_barang" value="<?= htmlspecialchars($row['nama_barang']); ?>" required>
             
             <label>Harga:</label>
-            <input type="number" name="harga" value="<?= $row['harga']; ?>" required>
+            <input type="number" name="harga" value="<?= (int)$row['harga']; ?>" required>
             
             <label>Stok:</label>
-            <input type="number" name="stok" value="<?= $row['stok']; ?>" required>
+            <input type="number" name="stok" value="<?= (int)$row['stok']; ?>" required>
             
             <button type="submit" name="update">SIMPAN PERUBAHAN</button>
             <a href="dashboard.php" style="display: block; text-align: center; margin-top: 15px; color: #666; text-decoration: none;">Kembali</a>
