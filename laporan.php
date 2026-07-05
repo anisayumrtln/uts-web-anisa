@@ -1,0 +1,143 @@
+<?php
+ob_start();
+session_start();
+
+if (!isset($_SESSION['login'])) {
+    header("Location: login.php");
+    exit;
+}
+
+date_default_timezone_set('Asia/Jakarta');
+include 'koneksi.php';
+
+include 'layouts/header.php';
+include 'layouts/navbar.php';
+
+// Filter tanggal (default: hari ini)
+$dari = $_GET['dari'] ?? date('Y-m-d');
+$sampai = $_GET['sampai'] ?? date('Y-m-d');
+
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dari))   { $dari = date('Y-m-d'); }
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sampai)) { $sampai = date('Y-m-d'); }
+
+$dari_dt   = $dari . ' 00:00:00';
+$sampai_dt = $sampai . ' 23:59:59';
+
+// ================= RINGKASAN OMZET =================
+$stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(total_harga),0) AS omzet, COUNT(DISTINCT kode_transaksi) AS jumlah_transaksi
+    FROM transaksi WHERE tgl_transaksi BETWEEN ? AND ?");
+mysqli_stmt_bind_param($stmt, "ss", $dari_dt, $sampai_dt);
+mysqli_stmt_execute($stmt);
+$ringkasan = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+// ================= PRODUK TERLARIS =================
+$stmtTop = mysqli_prepare($conn, "SELECT nama_barang, SUM(jumlah) AS total_terjual, SUM(total_harga) AS total_omzet
+    FROM transaksi WHERE tgl_transaksi BETWEEN ? AND ?
+    GROUP BY nama_barang ORDER BY total_terjual DESC LIMIT 5");
+mysqli_stmt_bind_param($stmtTop, "ss", $dari_dt, $sampai_dt);
+mysqli_stmt_execute($stmtTop);
+$produkTerlaris = mysqli_stmt_get_result($stmtTop);
+
+// ================= DAFTAR TRANSAKSI (dikelompokkan per kode_transaksi) =================
+$stmtList = mysqli_prepare($conn, "SELECT kode_transaksi, MIN(tgl_transaksi) AS tanggal, MAX(metode_bayar) AS metode_bayar,
+        SUM(total_harga) AS total, GROUP_CONCAT(CONCAT(nama_barang, ' x', jumlah) SEPARATOR ', ') AS daftar_barang
+    FROM transaksi
+    WHERE tgl_transaksi BETWEEN ? AND ?
+    GROUP BY kode_transaksi
+    ORDER BY tanggal DESC");
+mysqli_stmt_bind_param($stmtList, "ss", $dari_dt, $sampai_dt);
+mysqli_stmt_execute($stmtList);
+$daftarTransaksi = mysqli_stmt_get_result($stmtList);
+?>
+
+<div class="custom-container">
+    <div class="card-panel">
+
+        <h2 style="text-align:center; display:block;">📊 Laporan Penjualan</h2>
+
+        <form method="GET" style="display:flex; gap:15px; flex-wrap:wrap; align-items:flex-end; margin-bottom:25px;">
+            <div>
+                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px;">Dari Tanggal:</label>
+                <input type="date" name="dari" value="<?= htmlspecialchars($dari); ?>" class="form-input-custom">
+            </div>
+            <div>
+                <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px;">Sampai Tanggal:</label>
+                <input type="date" name="sampai" value="<?= htmlspecialchars($sampai); ?>" class="form-input-custom">
+            </div>
+            <button type="submit" class="btn-modern btn-primary-custom" style="height:40px;">Tampilkan</button>
+        </form>
+
+        <div class="dashboard-grid" style="margin-bottom:30px;">
+            <div class="stat-card-custom bg-grad-success">
+                <span class="stat-title">Total Omzet</span>
+                <h3 class="stat-value">Rp <?= number_format($ringkasan['omzet'], 0, ',', '.'); ?></h3>
+                <span class="stat-desc">Periode <?= htmlspecialchars($dari); ?> s/d <?= htmlspecialchars($sampai); ?></span>
+            </div>
+            <div class="stat-card-custom bg-grad-primary">
+                <span class="stat-title">Jumlah Transaksi</span>
+                <h3 class="stat-value"><?= (int)$ringkasan['jumlah_transaksi']; ?></h3>
+                <span class="stat-desc">Struk yang tercatat</span>
+            </div>
+        </div>
+
+        <h4 style="color: var(--primary-color); font-weight:700; margin-bottom:15px;">🏆 Produk Terlaris</h4>
+        <div class="table-responsive-custom" style="margin-bottom:35px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nama Barang</th>
+                        <th style="text-align:center;">Total Terjual</th>
+                        <th style="text-align:right;">Total Omzet</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (mysqli_num_rows($produkTerlaris) === 0): ?>
+                        <tr><td colspan="3" style="text-align:center; color:#999;">Belum ada penjualan di periode ini</td></tr>
+                    <?php endif; ?>
+                    <?php while ($p = mysqli_fetch_assoc($produkTerlaris)): ?>
+                        <tr>
+                            <td><?= htmlspecialchars($p['nama_barang']); ?></td>
+                            <td style="text-align:center;"><?= (int)$p['total_terjual']; ?></td>
+                            <td style="text-align:right;">Rp <?= number_format($p['total_omzet'], 0, ',', '.'); ?></td>
+                        </tr>
+                    <?php endwhile; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <h4 style="color: var(--primary-color); font-weight:700; margin-bottom:15px;">🧾 Riwayat Transaksi</h4>
+        <div class="table-responsive-custom">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>No. Struk</th>
+                        <th>Barang</th>
+                        <th>Metode</th>
+                        <th style="text-align:right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (mysqli_num_rows($daftarTransaksi) === 0): ?>
+                        <tr><td colspan="5" style="text-align:center; color:#999;">Belum ada transaksi di periode ini</td></tr>
+                    <?php endif; ?>
+                    <?php while ($t = mysqli_fetch_assoc($daftarTransaksi)): ?>
+                        <tr>
+                            <td><?= date('d/m/Y H:i', strtotime($t['tanggal'])); ?></td>
+                            <td><?= htmlspecialchars($t['kode_transaksi']); ?></td>
+                            <td style="font-size:13px;"><?= htmlspecialchars($t['daftar_barang']); ?></td>
+                            <td><?= htmlspecialchars($t['metode_bayar']); ?></td>
+                            <td style="text-align:right; font-weight:bold;">Rp <?= number_format($t['total'], 0, ',', '.'); ?></td>
+                        </tr>
+                    <?php endwhile; ?>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<?php
+include 'layouts/footer.php';
+ob_end_flush();
+?>
