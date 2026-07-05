@@ -10,12 +10,15 @@ if (!isset($_SESSION['login'])) {
 include 'koneksi.php';
 
 if (isset($_POST['tambah_produk'])) {
-    $nama_barang = mysqli_real_escape_string($conn, $_POST['nama_barang']);
-    $kategori = mysqli_real_escape_string($conn, $_POST['kategori']); 
-    $harga = (int)$_POST['harga'];
-    $stok = (int)$_POST['stok'];
+    $nama_barang = $_POST['nama_barang'];
+    $kategori    = $_POST['kategori'];
+    $harga       = (int)$_POST['harga'];
+    $stok        = (int)$_POST['stok'];
 
-    $insert = mysqli_query($conn, "INSERT INTO produk (nama_barang, kategori, harga, stok) VALUES ('$nama_barang', '$kategori', '$harga', '$stok')");
+    $stmt = mysqli_prepare($conn, "INSERT INTO produk (nama_barang, kategori, harga, stok) VALUES (?, ?, ?, ?)");
+    mysqli_stmt_bind_param($stmt, "ssii", $nama_barang, $kategori, $harga, $stok);
+    $insert = mysqli_stmt_execute($stmt);
+
     if ($insert) {
         header("Location: kelola_produk.php?status=sukses_tambah");
         exit;
@@ -23,13 +26,16 @@ if (isset($_POST['tambah_produk'])) {
 }
 
 if (isset($_POST['edit_produk'])) {
-    $id = (int)$_POST['id'];
-    $nama_barang = mysqli_real_escape_string($conn, $_POST['nama_barang']);
-    $kategori = mysqli_real_escape_string($conn, $_POST['kategori']); 
-    $harga = (int)$_POST['harga'];
-    $stok = (int)$_POST['stok'];
+    $id          = (int)$_POST['id'];
+    $nama_barang = $_POST['nama_barang'];
+    $kategori    = $_POST['kategori'];
+    $harga       = (int)$_POST['harga'];
+    $stok        = (int)$_POST['stok'];
 
-    $update = mysqli_query($conn, "UPDATE produk SET nama_barang='$nama_barang', kategori='$kategori', harga='$harga', stok='$stok' WHERE id=$id");
+    $stmt = mysqli_prepare($conn, "UPDATE produk SET nama_barang = ?, kategori = ?, harga = ?, stok = ? WHERE id = ?");
+    mysqli_stmt_bind_param($stmt, "ssiii", $nama_barang, $kategori, $harga, $stok, $id);
+    $update = mysqli_stmt_execute($stmt);
+
     if ($update) {
         header("Location: kelola_produk.php?status=sukses_edit");
         exit;
@@ -38,7 +44,11 @@ if (isset($_POST['edit_produk'])) {
 
 if (isset($_GET['hapus'])) {
     $id = (int)$_GET['hapus'];
-    $delete = mysqli_query($conn, "DELETE FROM produk WHERE id=$id");
+
+    $stmt = mysqli_prepare($conn, "DELETE FROM produk WHERE id = ?");
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    $delete = mysqli_stmt_execute($stmt);
+
     if ($delete) {
         header("Location: kelola_produk.php?status=sukses_hapus");
         exit;
@@ -57,23 +67,6 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-    <style>
-        /* Custom styling agar Select2 serasi dengan desain form Anda */
-        .select2-container--default .select2-selection--single {
-            height: 36px !important;
-            border: 1px solid #ccc !important;
-            border-radius: 4px !important;
-            display: flex;
-            align-items: center;
-        }
-        .select2-container {
-            width: 100% !important;
-        }
-    </style>
 </head>
 <body>
 
@@ -116,7 +109,7 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                 </div>
                 <div style="flex: 1.5; min-width: 150px;">
                     <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Kategori:</label>
-                    <select name="kategori" id="tambah_kategori" class="select2-aktif" required>
+                    <select name="kategori" id="tambah_kategori" class="form-input-custom" style="height: 40px;" required>
                         <option value="">-- Pilih Kategori --</option>
                         <option value="Makanan">Makanan</option>
                         <option value="Minuman">Minuman</option>
@@ -168,7 +161,7 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
             <table id="tabelProduk">
                 <thead>
                     <tr>
-                        <th style="width: 60px; text-align: center;">ID</th>
+                        <th style="width: 60px; text-align: center;">No</th>
                         <th style="width: 80px; text-align: center;">Gambar</th>
                         <th>Nama Barang</th>
                         <th style="width: 220px;">Kategori</th>
@@ -179,6 +172,7 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                 </thead>
                 <tbody>
                     <?php 
+                    $no = 1;
                     while($row = mysqli_fetch_assoc($query)) { 
                         $file_gambar = "img/" . $row['nama_barang'] . ".JPEG";
                         if (!file_exists($file_gambar)) { $file_gambar = "img/" . $row['nama_barang'] . ".jpeg"; }
@@ -186,12 +180,17 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                         if (!file_exists($file_gambar)) { $file_gambar = "img/" . $row['nama_barang'] . ".png"; }
                         if (!file_exists($file_gambar)) { $file_gambar = "img/no-image.png"; }
                     ?>
-                    <tr class="baris-stok" data-kategori="<?= $row['kategori']; ?>">
-                        <form action="kelola_produk.php" method="POST">
-                            <input type="hidden" name="id" value="<?= $row['id']; ?>">
-                            
+                    <!-- 
+                        CATATAN PERBAIKAN: sebelumnya ada <form> yang membungkus langsung
+                        di dalam <tr> ini. Itu melanggar aturan HTML (isi <tr> cuma boleh <td>),
+                        jadi browser terpaksa membetulkan sendiri strukturnya, dan itu yang bikin
+                        update kadang tidak benar-benar ter-submit. Sekarang <tr> cuma berisi <td>,
+                        dan submit-nya dikendalikan lewat 1 form tersembunyi di luar tabel (lihat 
+                        bagian bawah halaman & fungsi konfirmasiUpdate()).
+                    -->
+                    <tr class="baris-stok" data-kategori="<?= $row['kategori']; ?>" data-id="<?= $row['id']; ?>">
                             <td style="text-align: center; color: var(--text-muted); font-weight: 600;">
-                                <?= $row['id']; ?>
+                                <?= $no++; ?>
                             </td>
 
                             <td style="text-align: center;">
@@ -199,11 +198,11 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                             </td>
                             
                             <td>
-                                <input type="text" name="nama_barang" value="<?= $row['nama_barang']; ?>" required class="form-input-custom">
+                                <input type="text" name="nama_barang" value="<?= htmlspecialchars($row['nama_barang']); ?>" required class="form-input-custom">
                             </td>
                             
                             <td>
-                                <select name="kategori" class="select2-aktif" required>
+                                <select name="kategori" class="form-input-custom" required>
                                     <option value="Makanan" <?= ($row['kategori'] == 'Makanan') ? 'selected' : ''; ?>>Makanan</option>
                                     <option value="Minuman" <?= ($row['kategori'] == 'Minuman') ? 'selected' : ''; ?>>Minuman</option>
                                     <option value="Kebutuhan Pokok" <?= ($row['kategori'] == 'Kebutuhan Pokok') ? 'selected' : ''; ?>>Kebutuhan Pokok</option>
@@ -212,15 +211,15 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                             </td>
                             
                             <td>
-                                <input type="number" name="harga" value="<?= $row['harga']; ?>" required class="form-input-custom">
+                                <input type="number" name="harga" value="<?= (int)$row['harga']; ?>" required class="form-input-custom">
                             </td>
                             
                             <td>
-                                <input type="number" name="stok" value="<?= $row['stok']; ?>" required class="form-input-custom" style="text-align: center;">
+                                <input type="number" name="stok" value="<?= (int)$row['stok']; ?>" required class="form-input-custom" style="text-align: center;">
                             </td>
                             
                             <td style="text-align: center; white-space: nowrap;">
-                                <button type="submit" name="edit_produk" class="btn-modern btn-warning-custom" style="padding: 7px 14px; font-size: 13px; border-radius: var(--border-radius-sm);" 
+                                <button type="button" class="btn-modern btn-warning-custom" style="padding: 7px 14px; font-size: 13px; border-radius: var(--border-radius-sm);" 
                                         onclick="konfirmasiUpdate(event, this)">
                                     <i class="fas fa-edit"></i> Update
                                 </button>
@@ -229,7 +228,6 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                                     <i class="fas fa-trash"></i> Hapus
                                 </a>
                             </td>
-                        </form>
                     </tr>
                     <?php } ?>
                 </tbody>
@@ -239,13 +237,30 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
     </div>
 </div>
 
+<!-- Form tersembunyi bersama, dipakai untuk mengirim data Update dari baris manapun -->
+<form id="formEditProduk" action="kelola_produk.php" method="POST" style="display:none;">
+    <input type="hidden" name="edit_produk" value="1">
+    <input type="hidden" name="id" id="edit_id">
+    <input type="hidden" name="nama_barang" id="edit_nama_barang">
+    <input type="hidden" name="kategori" id="edit_kategori">
+    <input type="hidden" name="harga" id="edit_harga">
+    <input type="hidden" name="stok" id="edit_stok">
+</form>
+
 <script>
     
-$(document).ready(function() {
-    $('.select2-aktif').select2();
-});
-
 let katStokTerpilih = "Semua";
+
+// Cegah dropdown kategori berubah nilai sendiri saat mouse wheel discroll di atasnya.
+// Tanpa ini, browser bisa mengganti pilihan dropdown tiap kali roda mouse diputar
+// walau dropdown-nya tidak diklik/dibuka -- itu yang bikin tabel terasa "getar"
+// saat scroll cepat, karena lebar teks dropdown berubah-ubah berkali-kali.
+document.querySelectorAll('#tabelProduk select[name="kategori"]').forEach(function(sel) {
+    sel.addEventListener('wheel', function(e) {
+        e.preventDefault();
+        window.scrollBy(0, e.deltaY);
+    }, { passive: false });
+});
 
 function filterKategoriStok(kategori) {
     katStokTerpilih = kategori;
@@ -276,7 +291,7 @@ function jalankanFilterStokGabungan() {
 
     for (let i = 1; i < tr.length; i++) {
         let kategoriBaris = tr[i].getAttribute("data-kategori");
-        let tdInput = tr[i].getElementsByTagName("input")[1]; 
+        let tdInput = tr[i].querySelector('input[name="nama_barang"]'); 
         
         if (tdInput) {
             let namaProduk = tdInput.value.toUpperCase();
@@ -341,10 +356,13 @@ function konfirmasiTambah(e) {
 }
 
 function konfirmasiUpdate(e, tombol) {
-    e.preventDefault();
-    
     let baris = tombol.closest('tr');
+    let id = baris.getAttribute('data-id');
     let inputNama = baris.querySelector('input[name="nama_barang"]');
+    let selectKategori = baris.querySelector('select[name="kategori"]');
+    let inputHarga = baris.querySelector('input[name="harga"]');
+    let inputStok = baris.querySelector('input[name="stok"]');
+
     let namaProduk = inputNama ? inputNama.value : "produk ini";
 
     Swal.fire({
@@ -359,7 +377,12 @@ function konfirmasiUpdate(e, tombol) {
         color: '#212529'
     }).then((result) => {
         if (result.isConfirmed) {
-            tombol.closest('form').submit();
+            document.getElementById('edit_id').value = id;
+            document.getElementById('edit_nama_barang').value = inputNama.value;
+            document.getElementById('edit_kategori').value = selectKategori.value;
+            document.getElementById('edit_harga').value = inputHarga.value;
+            document.getElementById('edit_stok').value = inputStok.value;
+            document.getElementById('formEditProduk').submit();
         }
     });
 }
