@@ -55,6 +55,52 @@ $id_user_login = (int)($_SESSION['id_user'] ?? 0);
 $hari_ini = date('Y-m-d');
 ?>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<?php
+if (isset($_GET['status'])) {
+    $pesan_batal = "";
+    $tipe_batal  = "success";
+    switch ($_GET['status']) {
+        case 'batal_sukses':
+            $pesan_batal = "Transaksi berhasil dibatalkan, stok telah dikembalikan.";
+            $tipe_batal  = "success";
+            break;
+        case 'batal_gagal_bukan_milik':
+            $pesan_batal = "Anda hanya bisa membatalkan transaksi yang Anda buat sendiri!";
+            $tipe_batal  = "error";
+            break;
+        case 'batal_gagal_bukan_hari_ini':
+            $pesan_batal = "Transaksi hanya bisa dibatalkan pada hari yang sama saat transaksi dibuat!";
+            $tipe_batal  = "error";
+            break;
+        case 'batal_gagal_sudah_dibatalkan':
+            $pesan_batal = "Transaksi ini sudah dibatalkan sebelumnya!";
+            $tipe_batal  = "error";
+            break;
+        case 'batal_gagal_notfound':
+            $pesan_batal = "Transaksi tidak ditemukan!";
+            $tipe_batal  = "error";
+            break;
+        case 'batal_gagal_invalid':
+            $pesan_batal = "Kode transaksi tidak valid!";
+            $tipe_batal  = "error";
+            break;
+    }
+    if ($pesan_batal !== "") {
+        echo "<script>
+            Swal.fire({
+                icon: '" . $tipe_batal . "',
+                title: '" . ($tipe_batal === 'success' ? 'Berhasil!' : 'Gagal!') . "',
+                text: " . json_encode($pesan_batal) . ",
+                confirmButtonColor: '" . ($tipe_batal === 'success' ? '#28a745' : '#dc3545') . "'
+            }).then(() => {
+                window.location.href = 'laporan.php';
+            });
+        </script>";
+    }
+}
+?>
+
 <div class="custom-container">
     <div class="card-panel">
 
@@ -151,7 +197,7 @@ $hari_ini = date('Y-m-d');
                                 <?php if ($boleh_batalkan): ?>
                                     <a href="batal_transaksi.php?kode=<?= urlencode($t['kode_transaksi']); ?>" 
                                        class="btn-modern btn-danger-custom" style="padding:6px 12px; font-size:12px;"
-                                       onclick="return confirm('Batalkan transaksi ' + '<?= htmlspecialchars($t['kode_transaksi']); ?>' + '? Stok akan dikembalikan.');">
+                                       onclick="return konfirmasiBatalkan(event, '<?= htmlspecialchars($t['kode_transaksi'], ENT_QUOTES); ?>', this.href);">
                                         Batalkan
                                     </a>
                                 <?php else: ?>
@@ -166,6 +212,30 @@ $hari_ini = date('Y-m-d');
 
     </div>
 </div>
+
+<script>
+function konfirmasiBatalkan(e, kodeTransaksi, url) {
+    e.preventDefault();
+
+    Swal.fire({
+        title: 'Apakah Anda yakin?',
+        text: "Transaksi '" + kodeTransaksi + "' akan dibatalkan dan stok akan dikembalikan!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, Batalkan!',
+        cancelButtonText: 'Tutup',
+        color: '#212529'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = url;
+        }
+    });
+
+    return false;
+}
+</script>
 
 <?php
 include 'layouts/footer.php';
