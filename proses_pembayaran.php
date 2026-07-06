@@ -8,10 +8,11 @@ if (!isset($_SESSION['login'])) {
 date_default_timezone_set('Asia/Jakarta');
 include 'koneksi.php';
 
-$metode = $_POST['metode_bayar'] ?? 'Tunai';
-$id_barang_pilih = $_POST['id_barang'] ?? [];
-$jumlah_pilih = $_POST['jumlah'] ?? [];
-$uang_bayar_raw = $_POST['uang_dibayar'] ?? '0';
+$metode           = $_POST['metode_bayar'] ?? 'Tunai';
+$id_barang_pilih  = $_POST['id_barang'] ?? [];
+$jumlah_pilih     = $_POST['jumlah'] ?? [];
+$diskon_pilih     = $_POST['diskon'] ?? [];
+$uang_bayar_raw   = $_POST['uang_dibayar'] ?? '0';
 
 if (empty($id_barang_pilih)) {
     echo "<script>alert('Pilih barang terlebih dahulu!'); window.location='transaksi.php';</script>";
@@ -20,20 +21,35 @@ if (empty($id_barang_pilih)) {
 
 $total_akhir = 0;
 foreach ($id_barang_pilih as $id) {
-    $qty = (int)$jumlah_pilih[$id];
-    $query = mysqli_query($conn, "SELECT harga FROM produk WHERE id = $id");
-    $row = mysqli_fetch_assoc($query);
-    $total_akhir += ($row['harga'] * $qty);
+    $id     = (int) $id;
+    $qty    = (int) ($jumlah_pilih[$id] ?? 0);
+    $diskon = (int) ($diskon_pilih[$id] ?? 0);
+    if ($diskon < 0) $diskon = 0;
+    if ($diskon > 100) $diskon = 100;
+
+    $stmt = mysqli_prepare($conn, "SELECT harga FROM produk WHERE id = ?");
+    mysqli_stmt_bind_param($stmt, "i", $id);
+    mysqli_stmt_execute($stmt);
+    $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+    if ($row) {
+        $subtotal = round($row['harga'] * $qty * (1 - $diskon / 100));
+        $total_akhir += $subtotal;
+    }
 }
 
 if ($metode == 'Tunai') {
     ?>
     <form id='formLangsung' action='struk_banyak.php' method='POST'>
         <input type='hidden' name='metode_bayar' value='Tunai'>
-        <input type='hidden' name='uang_dibayar' value='<?= $uang_bayar_raw; ?>'>
-        <?php foreach ($id_barang_pilih as $id) { ?>
+        <input type='hidden' name='uang_dibayar' value='<?= htmlspecialchars($uang_bayar_raw); ?>'>
+        <?php foreach ($id_barang_pilih as $id) { 
+            $id = (int) $id;
+            $diskon = (int) ($diskon_pilih[$id] ?? 0);
+        ?>
             <input type='hidden' name='id_barang[]' value='<?= $id; ?>'>
-            <input type='hidden' name='jumlah[<?= $id; ?>]' value='<?= $jumlah_pilih[$id]; ?>'>
+            <input type='hidden' name='jumlah[<?= $id; ?>]' value='<?= (int)($jumlah_pilih[$id] ?? 0); ?>'>
+            <input type='hidden' name='diskon[<?= $id; ?>]' value='<?= $diskon; ?>'>
         <?php } ?>
     </form>
     <script>document.getElementById('formLangsung').submit();</script>
@@ -144,11 +160,15 @@ if ($metode == 'Tunai') {
     <?php endif; ?>
 
     <form action="struk_banyak.php" method="POST">
-        <input type="hidden" name="metode_bayar" value="<?= $metode; ?>">
-        <input type="hidden" name="uang_dibayar" value="<?= $uang_bayar_raw; ?>">
-        <?php foreach ($id_barang_pilih as $id) { ?>
+        <input type="hidden" name="metode_bayar" value="<?= htmlspecialchars($metode); ?>">
+        <input type="hidden" name="uang_dibayar" value="<?= htmlspecialchars($uang_bayar_raw); ?>">
+        <?php foreach ($id_barang_pilih as $id) { 
+            $id = (int) $id;
+            $diskon = (int) ($diskon_pilih[$id] ?? 0);
+        ?>
             <input type="hidden" name="id_barang[]" value="<?= $id; ?>">
-            <input type="hidden" name="jumlah[<?= $id; ?>]" value="<?= $jumlah_pilih[$id]; ?>">
+            <input type="hidden" name="jumlah[<?= $id; ?>]" value="<?= (int)($jumlah_pilih[$id] ?? 0); ?>">
+            <input type="hidden" name="diskon[<?= $id; ?>]" value="<?= $diskon; ?>">
         <?php } ?>
         
         <button type="submit" class="btn-konfirmasi">✅ Pembayaran Sukses & Cetak Struk</button>

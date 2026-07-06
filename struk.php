@@ -20,6 +20,7 @@ if (mysqli_num_rows($items) === 0) {
     exit;
 }
 
+// Kumpulkan baris jadi array supaya bisa dipakai 2 kali (hitung total & tampilkan)
 $daftar_item = [];
 $total = 0;
 $baris_pertama = null;
@@ -77,6 +78,11 @@ $tanggal    = $baris_pertama['tgl_transaksi'];
         <?php if ($item['jumlah'] > 1): ?>
             <div style="font-size: 12px; color: #555; padding-left: 5px; margin-bottom: 5px; text-align: left;">
                 x<?= $item['jumlah']; ?> @ Rp <?= number_format($item['harga_satuan'], 0, ',', '.'); ?>
+            </div>
+        <?php endif; ?>
+        <?php if (!empty($item['diskon_persen']) && $item['diskon_persen'] > 0): ?>
+            <div style="font-size: 12px; color: #dc3545; padding-left: 5px; margin-bottom: 5px; text-align: left;">
+                Diskon <?= (int)$item['diskon_persen']; ?>%
             </div>
         <?php endif; ?>
     <?php endforeach; ?>
