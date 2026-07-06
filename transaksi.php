@@ -52,8 +52,9 @@ $query = mysqli_query($conn, "SELECT * FROM produk WHERE stok > 0 ORDER BY nama_
                             <th style="width: 60px; text-align: center;">Pilih</th>
                             <th style="width: 80px; text-align: center;">Gambar</th>
                             <th>Nama Produk</th>
-                            <th style="width: 150px;">Harga Satuan</th>
-                            <th style="width: 120px;">Jumlah Beli</th>
+                            <th style="width: 140px;">Harga Satuan</th>
+                            <th style="width: 110px;">Jumlah Beli</th>
+                            <th style="width: 100px;">Diskon (%)</th>
                             <th style="width: 150px;">Subtotal</th>
                         </tr>
                     </thead>
@@ -86,8 +87,12 @@ $query = mysqli_query($conn, "SELECT * FROM produk WHERE stok > 0 ORDER BY nama_
                             </td>
                             
                             <td>
-                                <input type="number" id="qty_<?= $row['id']; ?>" name="jumlah[<?= $row['id']; ?>]" value="1" min="1" max="<?= $row['stok']; ?>" disabled oninput="hitungSubtotalBaris('<?= $row['id']; ?>')" class="form-input-custom" style="width: 80px; text-align: center;">
+                                <input type="number" id="qty_<?= $row['id']; ?>" name="jumlah[<?= $row['id']; ?>]" value="1" min="1" max="<?= $row['stok']; ?>" disabled oninput="hitungSubtotalBaris('<?= $row['id']; ?>')" class="form-input-custom" style="width: 75px; text-align: center;">
                                 <div style="font-size: 11px; color: var(--text-light); margin-top: 3px;">Stok: <?= $row['stok']; ?></div>
+                            </td>
+
+                            <td>
+                                <input type="number" id="diskon_<?= $row['id']; ?>" name="diskon[<?= $row['id']; ?>]" value="0" min="0" max="100" disabled oninput="hitungSubtotalBaris('<?= $row['id']; ?>')" class="form-input-custom" style="width: 70px; text-align: center;">
                             </td>
                             
                             <td style="font-weight: bold; color: var(--text-main);">
@@ -146,10 +151,6 @@ $query = mysqli_query($conn, "SELECT * FROM produk WHERE stok > 0 ORDER BY nama_
     </div>
 </div>
 
-        </form>
-    </div>
-</div>
-
 <script>
 const inputUangBayar = document.getElementById('trans_uang_bayar');
 let kategoriTerpilih = "Semua";
@@ -198,12 +199,16 @@ function jalankanFilterGabungan() {
 
 function aktifkanBaris(checkbox, id) {
     const inputQty = document.getElementById('qty_' + id);
+    const inputDiskon = document.getElementById('diskon_' + id);
     if (checkbox.checked) {
         inputQty.disabled = false;
+        inputDiskon.disabled = false;
         hitungSubtotalBaris(id);
     } else {
         inputQty.disabled = true;
         inputQty.value = 1;
+        inputDiskon.disabled = true;
+        inputDiskon.value = 0;
         document.getElementById('subtotal_angka_' + id).value = 0;
         document.getElementById('teks_subtotal_' + id).innerText = "Rp 0";
         hitungGrandTotalTransaksi();
@@ -213,10 +218,25 @@ function aktifkanBaris(checkbox, id) {
 function hitungSubtotalBaris(id) {
     const harga = parseInt(document.getElementById('harga_' + id).value) || 0;
     const qty = parseInt(document.getElementById('qty_' + id).value) || 1;
-    const subtotal = harga * qty;
+    let diskonPersen = parseInt(document.getElementById('diskon_' + id).value) || 0;
+
+    // Batasi diskon antara 0-100%
+    if (diskonPersen < 0) diskonPersen = 0;
+    if (diskonPersen > 100) diskonPersen = 100;
+    document.getElementById('diskon_' + id).value = diskonPersen;
+
+    const subtotalSebelumDiskon = harga * qty;
+    const subtotal = Math.round(subtotalSebelumDiskon * (1 - diskonPersen / 100));
     
     document.getElementById('subtotal_angka_' + id).value = subtotal;
-    document.getElementById('teks_subtotal_' + id).innerText = "Rp " + subtotal.toLocaleString('id-ID');
+
+    if (diskonPersen > 0) {
+        document.getElementById('teks_subtotal_' + id).innerHTML = 
+            "Rp " + subtotal.toLocaleString('id-ID') + 
+            "<br><span style='font-size:11px; color:#dc3545; font-weight:normal;'>Diskon " + diskonPersen + "%</span>";
+    } else {
+        document.getElementById('teks_subtotal_' + id).innerText = "Rp " + subtotal.toLocaleString('id-ID');
+    }
     
     hitungGrandTotalTransaksi();
 }
