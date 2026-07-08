@@ -9,34 +9,77 @@ require 'vendor/autoload.php';
 include 'koneksi.php'; 
 
 use PhpOffice\PhpWord\PhpWord;
-use PhpOffice\PhpWord\IOFactory;
 
 $phpWord = new PhpWord();
-$section = $phpWord->addSection();
-$section->addText("DATA PRODUK MINIMARKET", array('name' => 'Arial', 'size' => 16, 'bold' => true), array('alignment' => 'center'));
-$section->addTextBreak(1); 
 
-$styleTable = array('borderSize' => 6, 'borderColor' => '999999', 'cellMargin' => 80);
-$styleHeader = array('bold' => true, 'bgColor' => 'F2F2F2');
+// Set default font to Arial
+$phpWord->setDefaultFontName('Arial');
+$phpWord->setDefaultFontSize(10);
+
+$section = $phpWord->addSection(array(
+    'marginTop' => 1440,   // 1 inch
+    'marginBottom' => 1440,
+    'marginLeft' => 1440,
+    'marginRight' => 1440,
+));
+
+// Title Section
+$section->addText("DATA PRODUK MINIMARKET", 
+    array('name' => 'Arial', 'size' => 18, 'bold' => true, 'color' => '1E104E'), 
+    array('alignment' => 'center', 'spaceAfter' => 60)
+);
+
+$section->addText("Laporan Stok & Harga Produk Terkini", 
+    array('name' => 'Arial', 'size' => 11, 'color' => '64748B', 'italic' => true), 
+    array('alignment' => 'center', 'spaceAfter' => 300)
+);
+
+// Define styles
+$styleTable = array(
+    'borderSize' => 6,
+    'borderColor' => 'D1D5DB',
+    'cellMargin' => 120, // generous cell margin/padding for premium look
+    'align' => 'center',
+);
 $phpWord->addTableStyle('ProdukTable', $styleTable);
 
+$styleHeaderCell = array('bgColor' => '1E104E', 'valign' => 'center');
+$fontHeader = array('name' => 'Arial', 'size' => 10, 'bold' => true, 'color' => 'FFFFFF');
+
+$fontData = array('name' => 'Arial', 'size' => 10, 'color' => '0F172A');
+
+$alignCenter = array('alignment' => 'center', 'spaceBefore' => 60, 'spaceAfter' => 60);
+$alignLeft = array('alignment' => 'left', 'spaceBefore' => 60, 'spaceAfter' => 60);
+$alignRight = array('alignment' => 'right', 'spaceBefore' => 60, 'spaceAfter' => 60);
+
 $table = $section->addTable('ProdukTable');
+
+// Add Header Row
 $table->addRow();
-$table->addCell(1000, $styleHeader)->addText('ID', array('bold' => true));
-$table->addCell(4000, $styleHeader)->addText('Nama Barang', array('bold' => true));
-$table->addCell(2500, $styleHeader)->addText('Kategori', array('bold' => true));
-$table->addCell(2000, $styleHeader)->addText('Harga', array('bold' => true));
-$table->addCell(1500, $styleHeader)->addText('Stok', array('bold' => true));
+$table->addCell(800, $styleHeaderCell)->addText('No', $fontHeader, $alignCenter);
+$table->addCell(4200, $styleHeaderCell)->addText('Nama Barang', $fontHeader, $alignLeft);
+$table->addCell(2500, $styleHeaderCell)->addText('Kategori', $fontHeader, $alignLeft);
+$table->addCell(2000, $styleHeaderCell)->addText('Harga', $fontHeader, $alignRight);
+$table->addCell(1500, $styleHeaderCell)->addText('Stok', $fontHeader, $alignCenter);
 
 $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
+$no = 1;
 
 while ($data = mysqli_fetch_assoc($query)) {
     $table->addRow();
-    $table->addCell(1000)->addText($data['id']);
-    $table->addCell(4000)->addText($data['nama_barang']);
-    $table->addCell(2500)->addText($data['kategori']);
-    $table->addCell(2000)->addText("Rp " . number_format($data['harga'], 0, ',', '.'));
-    $table->addCell(1500)->addText($data['stok']);
+    
+    // Zebra striping style
+    $rowBgColor = ($no % 2 === 0) ? 'F8FAFC' : 'FFFFFF';
+    $styleCell = array('bgColor' => $rowBgColor, 'valign' => 'center');
+    
+    $table->addCell(800, $styleCell)->addText($no++, $fontData, $alignCenter);
+    $table->addCell(4200, $styleCell)->addText($data['nama_barang'], $fontData, $alignLeft);
+    $table->addCell(2500, $styleCell)->addText($data['kategori'], $fontData, $alignLeft);
+    
+    $formattedHarga = "Rp " . number_format($data['harga'], 0, ',', '.');
+    $table->addCell(2000, $styleCell)->addText($formattedHarga, $fontData, $alignRight);
+    
+    $table->addCell(1500, $styleCell)->addText($data['stok'], $fontData, $alignCenter);
 }
 
 $filename = "Data_Produk_Minimarket.docx";
