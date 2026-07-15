@@ -5,6 +5,11 @@ if (!isset($_SESSION['login'])) {
     exit;
 }
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: transaksi.php");
+    exit;
+}
+
 require 'vendor/autoload.php';
 include 'koneksi.php'; 
 

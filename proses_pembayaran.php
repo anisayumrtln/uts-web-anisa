@@ -15,7 +15,34 @@ $diskon_pilih     = $_POST['diskon'] ?? [];
 $uang_bayar_raw   = $_POST['uang_dibayar'] ?? '0';
 
 if (empty($id_barang_pilih)) {
-    echo "<script>alert('Pilih barang terlebih dahulu!'); window.location='transaksi.php';</script>";
+    echo "<!DOCTYPE html>
+    <html lang='id'>
+    <head>
+        <meta charset='UTF-8'>
+        <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+        <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+        <style>
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                min-height: 100vh;
+                margin: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan!',
+                text: 'Pilih barang terlebih dahulu!',
+                confirmButtonColor: '#1E104E'
+            }).then(() => {
+                window.location.href = 'transaksi.php';
+            });
+        </script>
+    </body>
+    </html>";
     exit;
 }
 

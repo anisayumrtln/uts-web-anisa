@@ -18,6 +18,7 @@ if (isset($_POST['login'])) {
         $_SESSION['login'] = true;
         $_SESSION['username'] = $username; 
         $_SESSION['id_user'] = $row['id'];
+        $_SESSION['role'] = $row['role'];
         
         header("location:dashboard.php");
         exit;
