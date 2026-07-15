@@ -105,7 +105,7 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
         
         <h2 style="font-weight: bold; color: var(--primary-color); margin-bottom: 25px; text-align: center; display: block;">Kelola Stok & Data Produk</h2>
 
-        <div style="background: #f8fafc; padding: 25px; border-radius: var(--border-radius-md); border: 1.5px solid var(--border-color); margin-bottom: 30px;">
+        <div style="background: var(--bg-light); padding: 25px; border-radius: var(--border-radius-md); border: 1.5px solid var(--border-color); margin-bottom: 30px;">
             <h4 style="margin-top: 0; margin-bottom: 20px; color: var(--primary-color); font-weight: 700;">➕ Tambah Produk Baru</h4>
             <form id="formTambahProduk" action="kelola_produk.php" method="POST" style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
                 <div style="flex: 2; min-width: 200px;">

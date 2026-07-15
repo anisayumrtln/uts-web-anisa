@@ -266,6 +266,12 @@ $active_laporan = ($current_page == 'laporan.php') ? 'active' : '';
         </li>
         <?php endif; ?>
         <li class="nav-item">
+            <button type="button" id="themeToggleBtn" class="nav-link theme-toggle-btn" aria-label="Ganti mode gelap/terang" title="Ganti Dark/Light Mode">
+                <i class="fas fa-moon" id="themeToggleIcon"></i>
+                <span class="toggle-label">Mode Gelap</span>
+            </button>
+        </li>
+        <li class="nav-item">
             <a href="logout.php" class="nav-link logout-btn">Logout</a>
         </li>
     </ul>
@@ -292,6 +298,33 @@ document.addEventListener('DOMContentLoaded', function() {
                 menuToggle.classList.remove('open');
                 navMenu.classList.remove('open');
             }
+        });
+    }
+
+    // ===== Dark Mode Toggle =====
+    const btnTema = document.getElementById('themeToggleBtn');
+    const iconTema = document.getElementById('themeToggleIcon');
+    const html = document.documentElement;
+
+    function perbaruiIkonTema() {
+        const temaSaatIni = html.getAttribute('data-theme') || 'light';
+        if (temaSaatIni === 'dark') {
+            iconTema.classList.remove('fa-moon');
+            iconTema.classList.add('fa-sun');
+        } else {
+            iconTema.classList.remove('fa-sun');
+            iconTema.classList.add('fa-moon');
+        }
+    }
+
+    perbaruiIkonTema();
+
+    if (btnTema) {
+        btnTema.addEventListener('click', function() {
+            const temaBaru = (html.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+            html.setAttribute('data-theme', temaBaru);
+            localStorage.setItem('tema_kasir', temaBaru);
+            perbaruiIkonTema();
         });
     }
 });

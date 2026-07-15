@@ -7,21 +7,25 @@ if (isset($_POST['login'])) {
     $username = $_POST['username'];
     $password = $_POST['password'];
 
-    $stmt = mysqli_prepare($conn, "SELECT * FROM users WHERE username = ? AND password = ?");
-    mysqli_stmt_bind_param($stmt, "ss", $username, $password);
+    $stmt = mysqli_prepare($conn, "SELECT * FROM users WHERE username = ?");
+    mysqli_stmt_bind_param($stmt, "s", $username);
     mysqli_stmt_execute($stmt);
     $cek = mysqli_stmt_get_result($stmt);
 
     if(mysqli_num_rows($cek) > 0){
         $row = mysqli_fetch_assoc($cek);
 
-        $_SESSION['login'] = true;
-        $_SESSION['username'] = $username; 
-        $_SESSION['id_user'] = $row['id'];
-        $_SESSION['role'] = $row['role'];
-        
-        header("location:dashboard.php");
-        exit;
+        if (password_verify($password, $row['password'])) {
+            $_SESSION['login'] = true;
+            $_SESSION['username'] = $username; 
+            $_SESSION['id_user'] = $row['id'];
+            $_SESSION['role'] = $row['role'];
+
+            header("location:dashboard.php");
+            exit;
+        } else {
+            $error = true;
+        }
     } else {
         $error = true;
     }
@@ -393,6 +397,10 @@ if (isset($_POST['login'])) {
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
                 </button>
             </form>
+
+            <p style="margin-top: 16px; font-size: 13px;">
+                <a href="lupa_password.php" style="color: var(--primary-color); font-weight: 600; text-decoration: none;">Lupa Password?</a>
+            </p>
 
             <div class="login-footer">
                 <p>&copy; <?= date('Y'); ?> Minimarket Anisa. All Rights Reserved.</p>
