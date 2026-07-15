@@ -9,7 +9,34 @@ date_default_timezone_set('Asia/Jakarta');
 include 'koneksi.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_POST['id_barang'])) {
-    echo "<script>alert('Tidak ada data transaksi!'); window.location='dashboard.php';</script>";
+    echo "<!DOCTYPE html>
+    <html lang='id'>
+    <head>
+        <meta charset='UTF-8'>
+        <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+        <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+        <style>
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                min-height: 100vh;
+                margin: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan!',
+                text: 'Tidak ada data transaksi!',
+                confirmButtonColor: '#1E104E'
+            }).then(() => {
+                window.location.href = 'dashboard.php';
+            });
+        </script>
+    </body>
+    </html>";
     exit;
 }
 
@@ -53,7 +80,66 @@ foreach ($id_barang_pilih as $id_raw) {
 }
 
 if (empty($items_valid)) {
-    echo "<script>alert('Semua barang tidak valid atau stok tidak mencukupi!'); window.location='dashboard.php';</script>";
+    echo "<!DOCTYPE html>
+    <html lang='id'>
+    <head>
+        <meta charset='UTF-8'>
+        <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+        <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+        <style>
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                min-height: 100vh;
+                margin: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            Swal.fire({
+                icon: 'error',
+                title: 'Stok Tidak Cukup!',
+                text: 'Semua barang tidak valid atau stok tidak mencukupi!',
+                confirmButtonColor: '#1E104E'
+            }).then(() => {
+                window.location.href = 'dashboard.php';
+            });
+        </script>
+    </body>
+    </html>";
+    exit;
+}
+
+if ($metode === 'Tunai' && $uang_bayar_angka < $total_akhir) {
+    echo "<!DOCTYPE html>
+    <html lang='id'>
+    <head>
+        <meta charset='UTF-8'>
+        <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+        <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+        <style>
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                min-height: 100vh;
+                margin: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            Swal.fire({
+                icon: 'error',
+                title: 'Pembayaran Gagal!',
+                text: 'Uang pembayaran kurang! Total belanja: Rp " . number_format($total_akhir, 0, ',', '.') . ", Uang dibayar: Rp " . number_format($uang_bayar_angka, 0, ',', '.') . "',
+                confirmButtonColor: '#1E104E'
+            }).then(() => {
+                window.location.href = 'transaksi.php';
+            });
+        </script>
+    </body>
+    </html>";
     exit;
 }
 

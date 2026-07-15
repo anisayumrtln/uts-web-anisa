@@ -5,6 +5,11 @@ if (!isset($_SESSION['login'])) {
     exit;
 }
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: transaksi.php");
+    exit;
+}
+
 require 'vendor/autoload.php';
 use PhpOffice\PhpSpreadsheet\IOFactory;
 include 'koneksi.php';
@@ -36,7 +41,35 @@ if (isset($_POST['import'])) {
         mysqli_query($conn, $query);
     }
 }
-    echo "<script>alert('Data Produk Berhasil di-Import!'); window.location='kelola_produk.php';</script>";
+    echo "<!DOCTYPE html>
+    <html lang='id'>
+    <head>
+        <meta charset='UTF-8'>
+        <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+        <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+        <style>
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                min-height: 100vh;
+                margin: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: 'Data Produk Berhasil di-Import!',
+                showConfirmButton: false,
+                timer: 2000
+            }).then(() => {
+                window.location.href = 'kelola_produk.php';
+            });
+        </script>
+    </body>
+    </html>";
     exit;
 }
 ?>

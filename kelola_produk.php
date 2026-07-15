@@ -7,6 +7,11 @@ if (!isset($_SESSION['login'])) {
     exit;
 }
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: transaksi.php");
+    exit;
+}
+
 include 'koneksi.php';
 
 if (isset($_POST['tambah_produk'])) {

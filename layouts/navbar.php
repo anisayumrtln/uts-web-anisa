@@ -257,12 +257,14 @@ $active_laporan = ($current_page == 'laporan.php') ? 'active' : '';
         <li class="nav-item">
             <a href="transaksi.php" class="nav-link <?= $active_transaksi; ?>">Transaksi Kasir</a>
         </li>
+        <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') : ?>
         <li class="nav-item">
             <a href="kelola_produk.php" class="nav-link <?= $active_kelola; ?>">Kelola Stok</a>
         </li>
         <li class="nav-item">
             <a href="laporan.php" class="nav-link <?= $active_laporan; ?>">Laporan</a>
         </li>
+        <?php endif; ?>
         <li class="nav-item">
             <a href="logout.php" class="nav-link logout-btn">Logout</a>
         </li>

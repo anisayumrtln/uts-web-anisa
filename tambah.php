@@ -7,6 +7,11 @@ if (!isset($_SESSION['username'])) {
     exit;
 }
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: transaksi.php");
+    exit;
+}
+
 if (isset($_POST['simpan'])) {
     $nama     = $_POST['nama_barang'];
     $kategori = $_POST['kategori'];
