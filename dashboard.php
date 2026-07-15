@@ -21,6 +21,60 @@ mysqli_stmt_bind_param($stmtMenipis, "i", $batas_stok_menipis);
 mysqli_stmt_execute($stmtMenipis);
 $produkMenipis = mysqli_stmt_get_result($stmtMenipis);
 $jumlah_produk_menipis = mysqli_num_rows($produkMenipis);
+
+// 1. Query omzet 7 hari terakhir
+$query_omzet = mysqli_query($conn, "
+    SELECT DATE(tgl_transaksi) AS tanggal, SUM(total_harga) AS total 
+    FROM transaksi 
+    WHERE status != 'DIBATALKAN' AND tgl_transaksi >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+    GROUP BY DATE(tgl_transaksi) 
+    ORDER BY DATE(tgl_transaksi) ASC
+");
+
+$label_omzet = [];
+$data_omzet = [];
+
+for ($i = 6; $i >= 0; $i--) {
+    $tgl = date('Y-m-d', strtotime("-$i days"));
+    $tgl_display = date('d M', strtotime($tgl));
+    $label_omzet[$tgl] = $tgl_display;
+    $data_omzet[$tgl] = 0;
+}
+
+if ($query_omzet) {
+    while ($r = mysqli_fetch_assoc($query_omzet)) {
+        $tgl = $r['tanggal'];
+        if (isset($data_omzet[$tgl])) {
+            $data_omzet[$tgl] = (int)$r['total'];
+        }
+    }
+}
+
+$json_labels_omzet = json_encode(array_values($label_omzet));
+$json_data_omzet = json_encode(array_values($data_omzet));
+
+// 2. Query kategori produk terlaris
+$query_kat = mysqli_query($conn, "
+    SELECT COALESCE(p.kategori, 'Lainnya') AS kategori, SUM(t.jumlah) AS total_terjual 
+    FROM transaksi t 
+    LEFT JOIN produk p ON t.id_produk = p.id 
+    WHERE t.status != 'DIBATALKAN'
+    GROUP BY p.kategori
+    ORDER BY total_terjual DESC
+");
+
+$label_kategori = [];
+$data_kategori = [];
+
+if ($query_kat) {
+    while ($r = mysqli_fetch_assoc($query_kat)) {
+        $label_kategori[] = $r['kategori'];
+        $data_kategori[] = (int)$r['total_terjual'];
+    }
+}
+
+$json_labels_kategori = json_encode($label_kategori);
+$json_data_kategori = json_encode($data_kategori);
 ?>
 
 <style>
@@ -37,7 +91,7 @@ $jumlah_produk_menipis = mysqli_num_rows($produkMenipis);
             <?php else : ?>
             <?php endif; ?>
             <h1 style="font-weight: 800; color: var(--primary-color); margin-bottom: 10px;">Selamat Datang di Sistem Kasir</h1>
-            <p style="font-size: 18px; color: var(--text-muted); margin-bottom: 25px;">Halo <strong><?= $_SESSION['username'] ?? 'Anisa'; ?></strong>, Anda login sebagai Kasir hari ini.</p>
+            <p style="font-size: 18px; color: var(--text-muted); margin-bottom: 25px;">Halo <strong><?= $_SESSION['username'] ?? 'Anisa'; ?></strong>, Anda login sebagai <strong><?= ucfirst($_SESSION['role'] ?? 'kasir'); ?></strong> hari ini.</p>
             <span id="jam_besar" class="time-badge"></span>
         </div>
 
@@ -119,6 +173,32 @@ $jumlah_produk_menipis = mysqli_num_rows($produkMenipis);
             </div>
         </div>
 
+        <!-- Section Grafik Analisis -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <div class="row" style="margin-top: 30px; margin-bottom: 20px;">
+            <div class="col-md-8" style="margin-bottom: 20px;">
+                <div class="card-panel" style="height: 100%; min-height: 420px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <h4 style="font-weight: bold; color: var(--primary-color); margin-top: 0; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                        📈 Tren Pendapatan Toko (7 Hari Terakhir)
+                    </h4>
+                    <div style="flex-grow: 1; position: relative; height: 320px;">
+                        <canvas id="chartOmzet"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4" style="margin-bottom: 20px;">
+                <div class="card-panel" style="height: 100%; min-height: 420px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <h4 style="font-weight: bold; color: var(--primary-color); margin-top: 0; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                        🛒 Kategori Terlaris
+                    </h4>
+                    <div style="flex-grow: 1; position: relative; height: 320px; display: flex; justify-content: center; align-items: center;">
+                        <canvas id="chartKategori"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
 
@@ -129,6 +209,130 @@ function updateJamBesar() {
 }
 setInterval(updateJamBesar, 1000);
 updateJamBesar();
+
+// Inisialisasi Chart Omzet (Line Chart)
+document.addEventListener("DOMContentLoaded", function() {
+    const ctxOmzet = document.getElementById('chartOmzet').getContext('2d');
+    new Chart(ctxOmzet, {
+        type: 'line',
+        data: {
+            labels: <?= $json_labels_omzet; ?>,
+            datasets: [{
+                label: 'Omzet Penjualan (Rp)',
+                data: <?= $json_data_omzet; ?>,
+                borderColor: '#1E104E',
+                backgroundColor: 'rgba(30, 16, 78, 0.08)',
+                borderWidth: 3.5,
+                fill: true,
+                tension: 0.35,
+                pointBackgroundColor: '#00d2ff',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'Pendapatan: Rp ' + context.raw.toLocaleString('id-ID');
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'Rp ' + value.toLocaleString('id-ID');
+                        },
+                        font: {
+                            family: 'Poppins',
+                            size: 11
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    ticks: {
+                        font: {
+                            family: 'Poppins',
+                            size: 11
+                        }
+                    },
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+
+    // Inisialisasi Chart Kategori (Doughnut Chart)
+    const ctxKategori = document.getElementById('chartKategori').getContext('2d');
+    const labelsKategori = <?= $json_labels_kategori; ?>;
+    const dataKategori = <?= $json_data_kategori; ?>;
+    
+    if (labelsKategori.length === 0) {
+        // Jika belum ada data transaksi, tampilkan info kosong
+        document.getElementById('chartKategori').style.display = 'none';
+        const parent = document.getElementById('chartKategori').parentNode;
+        const noDataText = document.createElement('div');
+        noDataText.style.textAlign = 'center';
+        noDataText.style.color = '#888';
+        noDataText.style.fontSize = '14px';
+        noDataText.innerText = 'Belum ada transaksi';
+        parent.appendChild(noDataText);
+    } else {
+        new Chart(ctxKategori, {
+            type: 'doughnut',
+            data: {
+                labels: labelsKategori,
+                datasets: [{
+                    data: dataKategori,
+                    backgroundColor: [
+                        '#1E104E',
+                        '#00d2ff',
+                        '#28a745',
+                        '#ffc107',
+                        '#dc3545',
+                        '#6c757d'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 10,
+                            padding: 15,
+                            font: {
+                                family: 'Poppins',
+                                size: 11
+                            }
+                        }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+    }
+});
 </script>
 
 <?php 
