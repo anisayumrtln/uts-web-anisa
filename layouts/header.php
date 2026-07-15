@@ -6,6 +6,14 @@
 		<meta charset="utf-8">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+		<!-- Terapkan tema (dark/light) sedini mungkin supaya tidak ada flash putih -->
+		<script>
+			(function() {
+				var tema = localStorage.getItem('tema_kasir') || 'light';
+				document.documentElement.setAttribute('data-theme', tema);
+			})();
+		</script>
 		
 		<title>Kasir Minimarket Anisa</title>			
 		
@@ -24,4 +32,4 @@
 		<link rel="stylesheet" href="style.css">			
 	</head>
 	
-    <body style="font-family: 'Poppins', 'Segoe UI', sans-serif; background-color: #f4f7f6; color: #1e293b;">
+    <body style="font-family: 'Poppins', 'Segoe UI', sans-serif; background-color: #f4f7f6; color: var(--text-main);">

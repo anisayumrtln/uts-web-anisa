@@ -121,6 +121,10 @@ if (isset($_GET['status'])) {
                 <input type="date" name="sampai" value="<?= htmlspecialchars($sampai); ?>" class="form-input-custom">
             </div>
             <button type="submit" class="btn-modern btn-primary-custom" style="height:40px;">Tampilkan</button>
+            <a href="ekspor_laporan.php?dari=<?= urlencode($dari); ?>&sampai=<?= urlencode($sampai); ?>"
+               class="btn-modern btn-success-custom" style="height:40px;">
+                📥 Export Laporan (Excel)
+            </a>
         </form>
 
         <div class="dashboard-grid" style="margin-bottom:30px;">
