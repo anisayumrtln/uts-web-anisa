@@ -5,6 +5,11 @@ if (!isset($_SESSION['login'])) {
     exit;
 }
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: transaksi.php");
+    exit;
+}
+
 date_default_timezone_set('Asia/Jakarta');
 include 'koneksi.php';
 

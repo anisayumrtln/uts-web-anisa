@@ -12,6 +12,8 @@ include 'layouts/navbar.php';
 
 $query = mysqli_query($conn, "SELECT * FROM produk WHERE stok > 0 ORDER BY nama_barang ASC");
 ?>
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <div class="custom-container">
     <div class="card-panel">
@@ -87,12 +89,12 @@ $query = mysqli_query($conn, "SELECT * FROM produk WHERE stok > 0 ORDER BY nama_
                             </td>
                             
                             <td>
-                                <input type="number" id="qty_<?= $row['id']; ?>" name="jumlah[<?= $row['id']; ?>]" value="1" min="1" max="<?= $row['stok']; ?>" disabled oninput="hitungSubtotalBaris('<?= $row['id']; ?>')" class="form-input-custom" style="width: 75px; text-align: center;">
+                                <input type="number" id="qty_<?= $row['id']; ?>" name="jumlah[<?= $row['id']; ?>]" value="1" min="1" max="<?= $row['stok']; ?>" oninput="onInputRow('<?= $row['id']; ?>')" class="form-input-custom" style="width: 75px; text-align: center;">
                                 <div style="font-size: 11px; color: var(--text-light); margin-top: 3px;">Stok: <?= $row['stok']; ?></div>
                             </td>
 
                             <td>
-                                <input type="number" id="diskon_<?= $row['id']; ?>" name="diskon[<?= $row['id']; ?>]" value="0" min="0" max="100" disabled oninput="hitungSubtotalBaris('<?= $row['id']; ?>')" class="form-input-custom" style="width: 70px; text-align: center;">
+                                <input type="number" id="diskon_<?= $row['id']; ?>" name="diskon[<?= $row['id']; ?>]" value="0" min="0" max="100" oninput="onInputRow('<?= $row['id']; ?>')" class="form-input-custom" style="width: 70px; text-align: center;">
                             </td>
                             
                             <td style="font-weight: bold; color: var(--text-main);">
@@ -198,24 +200,45 @@ function jalankanFilterGabungan() {
 }
 
 function aktifkanBaris(checkbox, id) {
-    const inputQty = document.getElementById('qty_' + id);
-    const inputDiskon = document.getElementById('diskon_' + id);
     if (checkbox.checked) {
-        inputQty.disabled = false;
-        inputDiskon.disabled = false;
-        hitungSubtotalBaris(id);
+        const qtyInput = document.getElementById('qty_' + id);
+        const qty = parseInt(qtyInput.value) || 0;
+        if (qty < 1) {
+            qtyInput.value = 1;
+        }
     } else {
-        inputQty.disabled = true;
-        inputQty.value = 1;
-        inputDiskon.disabled = true;
-        inputDiskon.value = 0;
-        document.getElementById('subtotal_angka_' + id).value = 0;
-        document.getElementById('teks_subtotal_' + id).innerText = "Rp 0";
-        hitungGrandTotalTransaksi();
+        document.getElementById('qty_' + id).value = 1;
+        document.getElementById('diskon_' + id).value = 0;
     }
+    hitungSubtotalBaris(id);
+}
+
+function onInputRow(id) {
+    const cb = document.querySelector(`.cb-produk[value="${id}"]`);
+    const qtyInput = document.getElementById('qty_' + id);
+    const qty = parseInt(qtyInput.value) || 0;
+
+    if (qty >= 1) {
+        cb.checked = true;
+    } else {
+        cb.checked = false;
+    }
+
+    hitungSubtotalBaris(id);
 }
 
 function hitungSubtotalBaris(id) {
+    const cb = document.querySelector(`.cb-produk[value="${id}"]`);
+    const subtotalAngkaInput = document.getElementById('subtotal_angka_' + id);
+    const teksSubtotal = document.getElementById('teks_subtotal_' + id);
+
+    if (!cb || !cb.checked) {
+        subtotalAngkaInput.value = 0;
+        teksSubtotal.innerText = "Rp 0";
+        hitungGrandTotalTransaksi();
+        return;
+    }
+
     const harga = parseInt(document.getElementById('harga_' + id).value) || 0;
     const qty = parseInt(document.getElementById('qty_' + id).value) || 1;
     let diskonPersen = parseInt(document.getElementById('diskon_' + id).value) || 0;
@@ -228,14 +251,14 @@ function hitungSubtotalBaris(id) {
     const subtotalSebelumDiskon = harga * qty;
     const subtotal = Math.round(subtotalSebelumDiskon * (1 - diskonPersen / 100));
     
-    document.getElementById('subtotal_angka_' + id).value = subtotal;
+    subtotalAngkaInput.value = subtotal;
 
     if (diskonPersen > 0) {
-        document.getElementById('teks_subtotal_' + id).innerHTML = 
+        teksSubtotal.innerHTML = 
             "Rp " + subtotal.toLocaleString('id-ID') + 
             "<br><span style='font-size:11px; color:#dc3545; font-weight:normal;'>Diskon " + diskonPersen + "%</span>";
     } else {
-        document.getElementById('teks_subtotal_' + id).innerText = "Rp " + subtotal.toLocaleString('id-ID');
+        teksSubtotal.innerText = "Rp " + subtotal.toLocaleString('id-ID');
     }
     
     hitungGrandTotalTransaksi();
@@ -312,7 +335,57 @@ document.getElementById('formPenjualan').addEventListener('submit', function(e) 
     const checkboxes = document.querySelectorAll('.cb-produk:checked');
     if (checkboxes.length === 0) {
         e.preventDefault();
-        alert('Pilih/Centang minimal satu barang terlebih dahulu sebelum memproses struk!');
+        Swal.fire({
+            icon: 'warning',
+            title: 'Peringatan!',
+            text: 'Pilih/Centang minimal satu barang terlebih dahulu sebelum memproses struk!',
+            confirmButtonColor: '#1E104E'
+        });
+        return;
+    }
+
+    // 1. Validasi Stok Barang
+    let stokValid = true;
+    checkboxes.forEach(cb => {
+        const id = cb.value;
+        const inputQty = document.getElementById('qty_' + id);
+        if (inputQty) {
+            const qty = parseInt(inputQty.value) || 0;
+            const maxStok = parseInt(inputQty.getAttribute('max')) || 0;
+            const namaBarang = cb.closest('tr').querySelector('.nama-produk-td').innerText.trim();
+            if (qty > maxStok) {
+                e.preventDefault();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Stok Tidak Cukup!',
+                    text: 'Jumlah beli untuk produk "' + namaBarang + '" melebihi stok yang tersedia (Maksimal: ' + maxStok + ' unit)!',
+                    confirmButtonColor: '#1E104E'
+                });
+                stokValid = false;
+            }
+        }
+    });
+
+    if (!stokValid) {
+        return;
+    }
+
+    // 2. Validasi Nominal Pembayaran Tunai
+    const metode = document.getElementById('trans_metode_bayar').value;
+    if (metode === 'Tunai') {
+        const total = parseInt(document.getElementById('grand_total_angka').value) || 0;
+        const bayarRaw = inputUangBayar.value.replace(/\./g, '');
+        const bayar = parseInt(bayarRaw) || 0;
+
+        if (bayar < total) {
+            e.preventDefault();
+            Swal.fire({
+                icon: 'error',
+                title: 'Pembayaran Gagal!',
+                text: 'Uang pembayaran kurang! Total belanja: Rp ' + total.toLocaleString('id-ID') + ', Uang dibayar: Rp ' + bayar.toLocaleString('id-ID'),
+                confirmButtonColor: '#1E104E'
+            });
+        }
     }
 });
 </script>

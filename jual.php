@@ -23,7 +23,34 @@ if (!$produk) {
 $jumlah = 1;
 
 if ($produk['stok'] < $jumlah) {
-    echo "<script>alert('Stok tidak mencukupi!'); window.location='produk.php';</script>";
+    echo "<!DOCTYPE html>
+    <html lang='id'>
+    <head>
+        <meta charset='UTF-8'>
+        <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+        <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+        <style>
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                min-height: 100vh;
+                margin: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            Swal.fire({
+                icon: 'error',
+                title: 'Stok Tidak Cukup!',
+                text: 'Stok tidak mencukupi!',
+                confirmButtonColor: '#1E104E'
+            }).then(() => {
+                window.location.href = 'produk.php';
+            });
+        </script>
+    </body>
+    </html>";
     exit;
 }
 
@@ -35,7 +62,34 @@ mysqli_stmt_bind_param($stmtUpdate, "iii", $jumlah, $id_produk, $jumlah);
 mysqli_stmt_execute($stmtUpdate);
 
 if (mysqli_stmt_affected_rows($stmtUpdate) === 0) {
-    echo "<script>alert('Stok tidak mencukupi!'); window.location='produk.php';</script>";
+    echo "<!DOCTYPE html>
+    <html lang='id'>
+    <head>
+        <meta charset='UTF-8'>
+        <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+        <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+        <style>
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                min-height: 100vh;
+                margin: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <script>
+            Swal.fire({
+                icon: 'error',
+                title: 'Stok Tidak Cukup!',
+                text: 'Stok tidak mencukupi!',
+                confirmButtonColor: '#1E104E'
+            }).then(() => {
+                window.location.href = 'produk.php';
+            });
+        </script>
+    </body>
+    </html>";
     exit;
 }
 

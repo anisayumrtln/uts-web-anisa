@@ -5,6 +5,11 @@ if (!isset($_SESSION['login'])) {
     exit;
 }
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: transaksi.php");
+    exit;
+}
+
 include 'koneksi.php';
 
 $id = (int)($_GET['id'] ?? 0);
