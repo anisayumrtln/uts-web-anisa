@@ -7,6 +7,10 @@ if (!isset($_SESSION['login'])) {
 
 date_default_timezone_set('Asia/Jakarta');
 include 'koneksi.php';
+require 'vendor/autoload.php';
+
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_POST['id_barang'])) {
     echo "<!DOCTYPE html>
@@ -174,6 +178,67 @@ foreach ($items_valid as $item) {
     $stmtStok = mysqli_prepare($conn, "UPDATE produk SET stok = stok - ? WHERE id = ? AND stok >= ?");
     mysqli_stmt_bind_param($stmtStok, "iii", $item['jumlah'], $item['id_produk'], $item['jumlah']);
     mysqli_stmt_execute($stmtStok);
+}
+
+// --- LOGIKA NOTIFIKASI EMAIL KASIR & STOK KRITIS ---
+$stok_kritis = [];
+$check_stok = mysqli_query($conn, "SELECT nama_barang, stok FROM produk WHERE stok < 10");
+if ($check_stok) {
+    while ($s_row = mysqli_fetch_assoc($check_stok)) {
+        $stok_kritis[] = $s_row;
+    }
+}
+
+// Persiapkan body email
+$mail_body = "<h3>Notifikasi Transaksi Baru</h3>";
+$mail_body .= "<p><b>No. Struk:</b> $kode</p>";
+$mail_body .= "<p><b>Metode Pembayaran:</b> $metode</p>";
+$mail_body .= "<p><b>Total Belanja:</b> Rp " . number_format($total_akhir, 0, ',', '.') . "</p>";
+$mail_body .= "<h4>Daftar Barang Dibeli:</h4>";
+$mail_body .= "<table border='1' cellpadding='6' style='border-collapse:collapse; font-family:sans-serif; font-size:13px;'>";
+$mail_body .= "<tr style='background:#f4f4f4;'><th>Nama Barang</th><th>Harga Satuan</th><th>Jumlah</th><th>Diskon</th><th>Subtotal</th></tr>";
+foreach ($items_valid as $item) {
+    $mail_body .= "<tr>
+        <td>" . htmlspecialchars($item['nama_barang']) . "</td>
+        <td>Rp " . number_format($item['harga_satuan'], 0, ',', '.') . "</td>
+        <td style='text-align:center;'>" . $item['jumlah'] . "</td>
+        <td style='text-align:center;'>" . $item['diskon'] . "%</td>
+        <td style='text-align:right;'>Rp " . number_format($item['subtotal'], 0, ',', '.') . "</td>
+    </tr>";
+}
+$mail_body .= "</table>";
+
+if (!empty($stok_kritis)) {
+    $mail_body .= "<h3 style='color:red; margin-top:20px;'>⚠️ Peringatan Stok Kritis!</h3>";
+    $mail_body .= "<p>Berikut adalah daftar produk yang memiliki stok di bawah 10 unit:</p>";
+    $mail_body .= "<ul>";
+    foreach ($stok_kritis as $s) {
+        $mail_body .= "<li><b>" . htmlspecialchars($s['nama_barang']) . "</b> (Sisa Stok: " . $s['stok'] . " unit)</li>";
+    }
+    $mail_body .= "</ul>";
+}
+
+$mail = new PHPMailer(true);
+try {
+    $mail->isSMTP();
+    $mail->Host       = 'smtp.gmail.com';
+    $mail->SMTPAuth   = true;
+    $mail->Username   = '1202407020@students.itspku.ac.id';     
+    $mail->Password   = 'nekyuthlfrgotyzy';       
+    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+    $mail->Port       = 587;
+
+    $mail->setFrom('1202407020@students.itspku.ac.id', 'Sistem Kasir Minimarket');
+    $mail->addAddress('1202407020@students.itspku.ac.id', 'Admin Minimarket');
+    $mail->addAddress('anisaayumartalina@gmail.com', 'Anisa Ayu');
+
+    $mail->isHTML(true);
+    $mail->Subject = 'Notifikasi Transaksi Baru & Peringatan Stok - Struk: ' . $kode;
+    $mail->Body    = $mail_body;
+
+    $mail->send();
+} catch (Exception $e) {
+    // Fail silently so it doesn't block the checkout flow if email fails or offline
 }
 
 header("Location: struk.php?kode=" . urlencode($kode));

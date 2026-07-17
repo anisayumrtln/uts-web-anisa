@@ -15,16 +15,44 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 include 'koneksi.php';
 
 if (isset($_POST['tambah_produk'])) {
-    $nama_barang = $_POST['nama_barang'];
-    $kategori    = $_POST['kategori'];
+    $nama_barang = trim($_POST['nama_barang']);
+    $kategori    = trim($_POST['kategori']);
     $harga       = (int)$_POST['harga'];
     $stok        = (int)$_POST['stok'];
+
+    // Server-side validation
+    if (empty($nama_barang) || empty($kategori) || $harga < 0 || $stok < 0) {
+        header("Location: kelola_produk.php?status=error_validasi");
+        exit;
+    }
 
     $stmt = mysqli_prepare($conn, "INSERT INTO produk (nama_barang, kategori, harga, stok) VALUES (?, ?, ?, ?)");
     mysqli_stmt_bind_param($stmt, "ssii", $nama_barang, $kategori, $harga, $stok);
     $insert = mysqli_stmt_execute($stmt);
 
     if ($insert) {
+        // Handle file upload
+        if (isset($_FILES['gambar']) && $_FILES['gambar']['error'] === UPLOAD_ERR_OK) {
+            $fileTmpPath = $_FILES['gambar']['tmp_name'];
+            $fileName = $_FILES['gambar']['name'];
+            $fileSize = $_FILES['gambar']['size'];
+            $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+            
+            $allowedExtensions = ['jpg', 'jpeg', 'png'];
+            if (in_array($fileExtension, $allowedExtensions) && $fileSize <= 2 * 1024 * 1024) {
+                // Delete old files to avoid duplication
+                $old_extensions = ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG'];
+                foreach ($old_extensions as $ext) {
+                    $old_file = "img/" . $nama_barang . "." . $ext;
+                    if (file_exists($old_file)) {
+                        @unlink($old_file);
+                    }
+                }
+                
+                $dest_path = "img/" . $nama_barang . "." . $fileExtension;
+                move_uploaded_file($fileTmpPath, $dest_path);
+            }
+        }
         header("Location: kelola_produk.php?status=sukses_tambah");
         exit;
     }
@@ -78,22 +106,28 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
 <?php if (isset($_GET['status'])): ?>
     <?php 
         $pesan = "";
+        $icon = "success";
+        $title = "Berhasil!";
         if ($_GET['status'] == 'sukses_tambah') {
             $pesan = "Berhasil! Produk baru telah ditambahkan ke toko.";
         } elseif ($_GET['status'] == 'sukses_edit') {
             $pesan = "Berhasil! Data produk telah diperbarui.";
         } elseif ($_GET['status'] == 'sukses_hapus') {
             $pesan = "Berhasil! Produk telah dihapus dari sistem.";
+        } elseif ($_GET['status'] == 'error_validasi') {
+            $pesan = "Gagal! Input data tidak valid (harga & stok tidak boleh negatif).";
+            $icon = "error";
+            $title = "Gagal!";
         }
     ?>
     <?php if ($pesan != ""): ?>
         <script>
             Swal.fire({
-                icon: 'success',
-                title: 'Berhasil!',
+                icon: "<?= $icon; ?>",
+                title: "<?= $title; ?>",
                 text: "<?= $pesan; ?>",
-                showConfirmButton: false,
-                timer: 3000
+                showConfirmButton: <?= $icon === 'error' ? 'true' : 'false'; ?>,
+                timer: <?= $icon === 'error' ? 'null' : '3000'; ?>
             });
             window.location.href = "kelola_produk.php";
         </script>
@@ -107,7 +141,7 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
 
         <div style="background: var(--bg-light); padding: 25px; border-radius: var(--border-radius-md); border: 1.5px solid var(--border-color); margin-bottom: 30px;">
             <h4 style="margin-top: 0; margin-bottom: 20px; color: var(--primary-color); font-weight: 700;">➕ Tambah Produk Baru</h4>
-            <form id="formTambahProduk" action="kelola_produk.php" method="POST" style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
+            <form id="formTambahProduk" action="kelola_produk.php" method="POST" enctype="multipart/form-data" style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
                 <div style="flex: 2; min-width: 200px;">
                     <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Nama Barang:</label>
                     <input type="text" name="nama_barang" id="tambah_nama" required class="form-input-custom" style="height: 40px;">
@@ -129,6 +163,10 @@ $query = mysqli_query($conn, "SELECT * FROM produk ORDER BY id ASC");
                 <div style="flex: 1; min-width: 80px;">
                     <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Stok:</label>
                     <input type="number" name="stok" required class="form-input-custom" style="height: 40px;">
+                </div>
+                <div style="flex: 1.5; min-width: 160px;">
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-main);">Gambar Produk:</label>
+                    <input type="file" name="gambar" accept="image/*" class="form-input-custom" style="height: 40px; padding: 6px 10px;">
                 </div>
                 <button type="submit" name="tambah_produk" onclick="konfirmasiTambah(event)" class="btn-modern btn-success-custom" style="height: 40px; padding: 0 25px;">
                     Simpan Produk

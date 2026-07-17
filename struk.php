@@ -123,6 +123,11 @@ $tanggal    = $baris_pertama['tgl_transaksi'];
         <p>Barang yang sudah dibeli tidak dapat ditukar/dikembalikan.</p>
     </div>
 
+    <div style="text-align: center; margin: 15px 0;">
+        <p style="margin: 0 0 5px 0; font-size: 11px; color: #555; font-family: sans-serif;">Pindai QR Code untuk Struk Digital:</p>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=<?= urlencode((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443 ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI']); ?>" alt="QR Struk" style="border: 1px solid #ddd; padding: 4px; background: white; border-radius: 4px; width: 100px; height: 100px; display: inline-block;">
+    </div>
+
     <div class="no-print">
         <a href="#" onclick="window.print()" class="btn" style="background: #28a745; margin-bottom: 10px;">Cetak Struk Sekarang</a>
         <a href="dashboard.php" class="btn">Kembali ke Dashboard</a>
