@@ -24,15 +24,85 @@ if (!$row) {
 }
 
 if (isset($_POST['update'])) {
-    $nama  = $_POST['nama_barang'];
+    $nama  = trim($_POST['nama_barang']);
     $harga = (int)$_POST['harga'];
     $stok  = (int)$_POST['stok'];
+
+    // Server-side validation
+    if (empty($nama) || $harga < 0 || $stok < 0) {
+        echo "<!DOCTYPE html>
+        <html lang='id'>
+        <head>
+            <meta charset='UTF-8'>
+            <script src='https://cdn.jsdelivr.net/npm/sweetalert2@11'></script>
+            <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap' rel='stylesheet'>
+            <style>
+                body {
+                    font-family: 'Poppins', sans-serif;
+                    background: linear-gradient(135deg, #0f072c 0%, #1e104e 50%, #301878 100%);
+                    min-height: 100vh;
+                    margin: 0;
+                }
+            </style>
+        </head>
+        <body>
+            <script>
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal!',
+                    text: 'Input tidak valid (harga & stok tidak boleh negatif).',
+                    confirmButtonColor: '#d33'
+                }).then(() => {
+                    window.location.href = 'edit.php?id=' + <?= $id; ?>;
+                });
+            </script>
+        </body>
+        </html>";
+        exit;
+    }
+
+    $old_nama = $row['nama_barang'];
 
     $stmtUpdate = mysqli_prepare($conn, "UPDATE produk SET nama_barang = ?, harga = ?, stok = ? WHERE id = ?");
     mysqli_stmt_bind_param($stmtUpdate, "siii", $nama, $harga, $stok, $id);
     $query = mysqli_stmt_execute($stmtUpdate);
 
     if ($query) {
+        // 1. Rename existing image if name changed
+        if ($nama !== $old_nama) {
+            $extensions = ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG'];
+            foreach ($extensions as $ext) {
+                $old_file = "img/" . $old_nama . "." . $ext;
+                $new_file = "img/" . $nama . "." . $ext;
+                if (file_exists($old_file)) {
+                    @rename($old_file, $new_file);
+                }
+            }
+        }
+
+        // 2. Handle file upload
+        if (isset($_FILES['gambar']) && $_FILES['gambar']['error'] === UPLOAD_ERR_OK) {
+            $fileTmpPath = $_FILES['gambar']['tmp_name'];
+            $fileName = $_FILES['gambar']['name'];
+            $fileSize = $_FILES['gambar']['size'];
+            $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+            
+            $allowedExtensions = ['jpg', 'jpeg', 'png'];
+            if (in_array($fileExtension, $allowedExtensions) && $fileSize <= 2 * 1024 * 1024) {
+                // Delete old files first
+                $old_extensions = ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG'];
+                foreach ($old_extensions as $ext) {
+                    $old_file = "img/" . $nama . "." . $ext;
+                    if (file_exists($old_file)) {
+                        @unlink($old_file);
+                    }
+                }
+                
+                $dest_path = "img/" . $nama . "." . $fileExtension;
+                move_uploaded_file($fileTmpPath, $dest_path);
+            }
+        }
+
         echo "<!DOCTYPE html>
         <html lang='id'>
         <head>
@@ -274,7 +344,24 @@ if (isset($_POST['update'])) {
 
     <div class="container">
         <h2>Edit Data Barang</h2>
-        <form id="formEdit" method="POST">
+        <?php
+        $file_gambar = "img/" . $row['nama_barang'] . ".JPEG";
+        if (!file_exists($file_gambar)) { $file_gambar = "img/" . $row['nama_barang'] . ".jpeg"; }
+        if (!file_exists($file_gambar)) { $file_gambar = "img/" . $row['nama_barang'] . ".jpg"; }
+        if (!file_exists($file_gambar)) { $file_gambar = "img/" . $row['nama_barang'] . ".png"; }
+        if (!file_exists($file_gambar)) { $file_gambar = "img/no-image.png"; }
+        ?>
+        <form id="formEdit" method="POST" enctype="multipart/form-data">
+            <div class="form-group" style="text-align: center; margin-bottom: 15px;">
+                <label style="text-align: left; display: block;">Gambar Produk Saat Ini</label>
+                <img src="<?= $file_gambar; ?>" style="width: 120px; height: 120px; object-fit: contain; border-radius: 10px; border: 1.5px solid #cbd5e1; background: white; margin-top: 5px; display: inline-block;">
+            </div>
+
+            <div class="form-group">
+                <label>Ganti Gambar Produk</label>
+                <input type="file" name="gambar" accept="image/*" style="padding: 6px 12px; height: auto;">
+            </div>
+
             <div class="form-group">
                 <label>Nama Barang</label>
                 <input type="text" name="nama_barang" value="<?= htmlspecialchars($row['nama_barang']); ?>" required>
