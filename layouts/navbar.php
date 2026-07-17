@@ -264,6 +264,9 @@ $active_laporan = ($current_page == 'laporan.php') ? 'active' : '';
         <li class="nav-item">
             <a href="laporan.php" class="nav-link <?= $active_laporan; ?>">Laporan</a>
         </li>
+        <li class="nav-item">
+            <a href="backup_db.php" class="nav-link"><i class="fas fa-database"></i> Backup DB</a>
+        </li>
         <?php endif; ?>
         <li class="nav-item">
             <button type="button" id="themeToggleBtn" class="nav-link theme-toggle-btn" aria-label="Ganti mode gelap/terang" title="Ganti Dark/Light Mode">

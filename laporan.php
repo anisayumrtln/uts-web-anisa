@@ -125,6 +125,10 @@ if (isset($_GET['status'])) {
                class="btn-modern btn-success-custom" style="height:40px;">
                 📥 Export Laporan (Excel)
             </a>
+            <a href="ekspor_laporan_pdf.php?dari=<?= urlencode($dari); ?>&sampai=<?= urlencode($sampai); ?>"
+               class="btn-modern btn-danger-custom" style="height:40px;">
+                📥 Export Laporan (PDF)
+            </a>
         </form>
 
         <div class="dashboard-grid" style="margin-bottom:30px;">
