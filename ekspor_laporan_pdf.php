@@ -222,7 +222,7 @@ $dompdf->render();
 
 $namaFile = 'Laporan_Penjualan_' . $dari . '_sd_' . $sampai . '.pdf';
 
-// Download file PDF
-$dompdf->stream($namaFile, array("Attachment" => true));
+// Tampilkan file PDF langsung di browser
+$dompdf->stream($namaFile, array("Attachment" => false));
 exit;
 ?>
