@@ -122,11 +122,11 @@ if (isset($_GET['status'])) {
             </div>
             <button type="submit" class="btn-modern btn-primary-custom" style="height:40px;">Tampilkan</button>
             <a href="ekspor_laporan.php?dari=<?= urlencode($dari); ?>&sampai=<?= urlencode($sampai); ?>"
-               class="btn-modern btn-success-custom" style="height:40px;">
+               class="btn-modern btn-success-custom" style="height:40px;" target="_blank">
                 📥 Export Laporan (Excel)
             </a>
             <a href="ekspor_laporan_pdf.php?dari=<?= urlencode($dari); ?>&sampai=<?= urlencode($sampai); ?>"
-               class="btn-modern btn-danger-custom" style="height:40px;">
+               class="btn-modern btn-danger-custom" style="height:40px;" target="_blank">
                 📥 Export Laporan (PDF)
             </a>
         </form>
