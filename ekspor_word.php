@@ -14,6 +14,13 @@ require 'vendor/autoload.php';
 include 'koneksi.php'; 
 
 use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Settings;
+
+$tempDir = __DIR__ . '/tmp_export';
+if (!is_dir($tempDir)) {
+    @mkdir($tempDir, 0755, true);
+}
+Settings::setTempDir($tempDir);
 
 $phpWord = new PhpWord();
 
@@ -88,12 +95,25 @@ while ($data = mysqli_fetch_assoc($query)) {
 }
 
 $filename = "Data_Produk_Minimarket.docx";
+
+// Simpan ke file sementara dulu (ZipArchive tidak bisa menulis langsung ke php://output),
+// baru kirim isinya ke browser, lalu hapus file sementaranya.
+$tempFile = $tempDir . '/' . uniqid('produk_', true) . '.docx';
+
+$xmlWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
+$xmlWriter->save($tempFile);
+
+if (!file_exists($tempFile)) {
+    die('Gagal membuat berkas Word sementara. Periksa hak akses folder tmp_export/ di server.');
+}
+
 header("Content-Description: File Transfer");
 header('Content-Disposition: attachment; filename="' . $filename . '"');
 header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+header('Content-Length: ' . filesize($tempFile));
 header('Cache-Control: max-age=0');
 
-$xmlWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
-$xmlWriter->save('php://output');
+readfile($tempFile);
+unlink($tempFile);
 exit;
 ?>
