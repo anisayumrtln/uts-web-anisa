@@ -3,3 +3,6 @@ composer.phar
 composer-setup.php
 composer.json
 composer.lock
+
+# File konfigurasi OAuth - jangan di-push ke GitHub!
+google-config.php

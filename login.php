@@ -1,6 +1,20 @@
 <?php
 session_start();
-include 'koneksi.php'; 
+include 'koneksi.php';
+include 'google-config.php';
+
+// ---- Generate Google OAuth URL ----
+$googleState = bin2hex(random_bytes(16));
+$_SESSION['google_oauth_state'] = $googleState;
+$googleAuthUrl = GOOGLE_AUTH_URL . '?' . http_build_query([
+    'client_id'     => GOOGLE_CLIENT_ID,
+    'redirect_uri'  => GOOGLE_REDIRECT_URI,
+    'response_type' => 'code',
+    'scope'         => 'openid email profile',
+    'state'         => $googleState,
+    'access_type'   => 'online',
+    'prompt'        => 'select_account',
+]);
 
 $error = false;
 if (isset($_POST['login'])) {
@@ -339,6 +353,85 @@ if (isset($_POST['login'])) {
             color: var(--primary-light);
             text-decoration: underline;
         }
+
+        /* ---- Google Button Styles ---- */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+        .divider span {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .btn-google {
+            width: 100%;
+            padding: 12px 16px;
+            background: #ffffff;
+            color: #3c4043;
+            border: 1.5px solid #dadce0;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            letter-spacing: 0.2px;
+        }
+
+        .btn-google:hover {
+            background: #f8f9fa;
+            border-color: #c5c5c5;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+            transform: translateY(-1px);
+        }
+
+        .btn-google:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-google svg {
+            flex-shrink: 0;
+        }
+
+        /* Error & Info Banners */
+        .google-error-banner {
+            background-color: #fef3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            border-radius: 12px;
+            padding: 12px 15px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .google-error-banner.error {
+            background-color: #fee2e2;
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
     </style>
 </head>
 <body>
@@ -401,6 +494,51 @@ if (isset($_POST['login'])) {
             <p style="margin-top: 16px; font-size: 13px;">
                 <a href="lupa_password.php" style="color: var(--primary-color); font-weight: 600; text-decoration: none;">Lupa Password?</a>
             </p>
+
+            <!-- Divider -->
+            <div class="divider">
+                <span>atau masuk dengan</span>
+            </div>
+
+            <!-- Google Error / Info Banner -->
+            <?php if (isset($_GET['google_error'])): ?>
+                <?php
+                $googleErrMsg = '';
+                $googleErrClass = 'error';
+                switch ($_GET['google_error']) {
+                    case 'not_registered':
+                        $em = htmlspecialchars(urldecode($_GET['email'] ?? ''));
+                        $googleErrMsg = "Akun Google <strong>$em</strong> belum terdaftar di sistem. Silakan hubungi admin untuk mendaftarkan email Google Anda.";
+                        $googleErrClass = '';
+                        break;
+                    case 'token_failed':
+                    case 'userinfo_failed':
+                        $googleErrMsg = 'Gagal memproses login Google. Silakan coba lagi.';
+                        break;
+                    case 'invalid_state':
+                        $googleErrMsg = 'Sesi login Google tidak valid. Silakan coba lagi.';
+                        break;
+                    default:
+                        $googleErrMsg = 'Terjadi kesalahan saat login dengan Google. Silakan coba lagi.';
+                }
+                ?>
+                <div class="google-error-banner <?= $googleErrClass ?>">
+                    <?= $googleErrMsg ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Tombol Continue with Google -->
+            <a href="<?= htmlspecialchars($googleAuthUrl) ?>" class="btn-google" id="btn-google-login">
+                <!-- Logo Google resmi (SVG) -->
+                <svg width="20" height="20" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    <path fill="none" d="M0 0h48v48H0z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </a>
 
             <div class="login-footer">
                 <p>&copy; <?= date('Y'); ?> Minimarket Anisa. All Rights Reserved.</p>
