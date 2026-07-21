@@ -6,6 +6,8 @@ include 'google-config.php';
 // ---- Generate Google OAuth URL ----
 $googleState = bin2hex(random_bytes(16));
 $_SESSION['google_oauth_state'] = $googleState;
+// Simpan juga di cookie sebagai backup (InfinityFree sering kehilangan session)
+setcookie('google_oauth_state', $googleState, time() + 300, '/', '', false, true);
 $googleAuthUrl = GOOGLE_AUTH_URL . '?' . http_build_query([
     'client_id'     => GOOGLE_CLIENT_ID,
     'redirect_uri'  => GOOGLE_REDIRECT_URI,

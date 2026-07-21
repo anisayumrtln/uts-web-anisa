@@ -14,11 +14,18 @@ if (!isset($_GET['code'])) {
 }
 
 // ---- LANGKAH 2: Verifikasi 'state' untuk mencegah CSRF ----
-if (!isset($_GET['state']) || !isset($_SESSION['google_oauth_state']) || $_GET['state'] !== $_SESSION['google_oauth_state']) {
+$sessionState = $_SESSION['google_oauth_state'] ?? '';
+$cookieState  = $_COOKIE['google_oauth_state'] ?? '';
+$receivedState = $_GET['state'] ?? '';
+
+// Cek dari session ATAU cookie (backup untuk InfinityFree)
+if (empty($receivedState) || ($receivedState !== $sessionState && $receivedState !== $cookieState)) {
     header('Location: login.php?google_error=invalid_state');
     exit;
 }
-unset($_SESSION['google_oauth_state']); // Hapus state setelah diverifikasi
+// Hapus state setelah diverifikasi
+unset($_SESSION['google_oauth_state']);
+setcookie('google_oauth_state', '', time() - 3600, '/');
 
 // ---- LANGKAH 3: Tukarkan 'code' dengan Access Token ----
 $tokenData = [
